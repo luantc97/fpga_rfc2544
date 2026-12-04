@@ -1,0 +1,1776 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tput.local/schema/result.schema.json",
+  "title": "Kết quả bài đo (hợp đồng C5 v1.0, docs/06 §2)",
+  "description": "Mọi kết luận tính lại được từ trials (engine.Check). Đơn vị trong tên trường; tick là tick timebase TB_FREQ_HZ.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "test",
+    "device",
+    "ports",
+    "calibration",
+    "results",
+    "summary",
+    "events"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "test": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "status",
+        "started_at",
+        "config",
+        "fixed",
+        "estimate_s"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9A-Za-z][0-9A-Za-z_-]{0,63}$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "status": {
+          "enum": [
+            "running",
+            "waiting_operator",
+            "completed",
+            "aborted",
+            "error"
+          ]
+        },
+        "error": {
+          "type": "string"
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "finished_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "config": {
+          "$ref": "test_config.schema.json"
+        },
+        "fixed": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "learning_s",
+            "learning_pps",
+            "drain_s",
+            "link_retries"
+          ],
+          "properties": {
+            "learning_s": {
+              "const": 1
+            },
+            "learning_pps": {
+              "const": 1000
+            },
+            "drain_s": {
+              "const": 2
+            },
+            "link_retries": {
+              "const": 1
+            }
+          }
+        },
+        "estimate_s": {
+          "type": "number"
+        }
+      }
+    },
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "variant",
+        "hw_version",
+        "build_id",
+        "sw_version",
+        "tb_freq_hz",
+        "datapath_bytes",
+        "simulated"
+      ],
+      "properties": {
+        "variant": {
+          "enum": [
+            "10g",
+            "40g"
+          ]
+        },
+        "hw_version": {
+          "type": "string"
+        },
+        "build_id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sw_version": {
+          "type": "string"
+        },
+        "tb_freq_hz": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "datapath_bytes": {
+          "enum": [
+            8,
+            32
+          ]
+        },
+        "simulated": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ports": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "p1",
+        "p2"
+      ],
+      "properties": {
+        "p1": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mac",
+            "next_hop_mac",
+            "next_hop_source",
+            "link",
+            "speed",
+            "speed_source",
+            "line_rate_mbps",
+            "port_clk_hz",
+            "tx_clk_meas_hz",
+            "module"
+          ],
+          "properties": {
+            "mac": {
+              "type": "string"
+            },
+            "ipv4": {
+              "type": "string"
+            },
+            "gw4": {
+              "type": "string"
+            },
+            "ipv6": {
+              "type": "string"
+            },
+            "gw6": {
+              "type": "string"
+            },
+            "next_hop_mac": {
+              "type": "string"
+            },
+            "next_hop_source": {
+              "enum": [
+                "",
+                "resolved",
+                "manual"
+              ]
+            },
+            "link": {
+              "enum": [
+                "up",
+                "down"
+              ]
+            },
+            "speed": {
+              "enum": [
+                "1g",
+                "10g",
+                "40g"
+              ]
+            },
+            "speed_source": {
+              "enum": [
+                "",
+                "eeprom",
+                "probe",
+                "manual",
+                "fixed"
+              ]
+            },
+            "line_rate_mbps": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "port_clk_hz": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tx_clk_meas_hz": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "module": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "present"
+              ],
+              "properties": {
+                "present": {
+                  "type": "boolean"
+                },
+                "vendor": {
+                  "type": "string"
+                },
+                "part": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "p2": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "mac",
+            "next_hop_mac",
+            "next_hop_source",
+            "link",
+            "speed",
+            "speed_source",
+            "line_rate_mbps",
+            "port_clk_hz",
+            "tx_clk_meas_hz",
+            "module"
+          ],
+          "properties": {
+            "mac": {
+              "type": "string"
+            },
+            "ipv4": {
+              "type": "string"
+            },
+            "gw4": {
+              "type": "string"
+            },
+            "ipv6": {
+              "type": "string"
+            },
+            "gw6": {
+              "type": "string"
+            },
+            "next_hop_mac": {
+              "type": "string"
+            },
+            "next_hop_source": {
+              "enum": [
+                "",
+                "resolved",
+                "manual"
+              ]
+            },
+            "link": {
+              "enum": [
+                "up",
+                "down"
+              ]
+            },
+            "speed": {
+              "enum": [
+                "1g",
+                "10g",
+                "40g"
+              ]
+            },
+            "speed_source": {
+              "enum": [
+                "",
+                "eeprom",
+                "probe",
+                "manual",
+                "fixed"
+              ]
+            },
+            "line_rate_mbps": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "port_clk_hz": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tx_clk_meas_hz": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "module": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "present"
+              ],
+              "properties": {
+                "present": {
+                  "type": "boolean"
+                },
+                "vendor": {
+                  "type": "string"
+                },
+                "part": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "calibration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "build_id",
+        "valid",
+        "speed",
+        "latency_offset_ns"
+      ],
+      "properties": {
+        "build_id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "valid": {
+          "type": "boolean"
+        },
+        "speed": {
+          "type": "string"
+        },
+        "latency_offset_ns": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "p1_to_p2": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              },
+              "propertyNames": {
+                "pattern": "^[0-9]+$"
+              }
+            },
+            "p2_to_p1": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              },
+              "propertyNames": {
+                "pattern": "^[0-9]+$"
+              }
+            }
+          }
+        },
+        "warning": {
+          "type": "string"
+        }
+      }
+    },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ip_size",
+          "frame_size",
+          "broadcast",
+          "theory",
+          "directions",
+          "events"
+        ],
+        "properties": {
+          "ip_size": {
+            "type": "integer",
+            "minimum": 46,
+            "maximum": 1600
+          },
+          "frame_size": {
+            "type": "integer"
+          },
+          "broadcast": {
+            "type": "boolean"
+          },
+          "theory": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "max_pps",
+              "max_ip_mbps",
+              "mac_limited",
+              "max_pct"
+            ],
+            "properties": {
+              "max_pps": {
+                "type": "number"
+              },
+              "max_ip_mbps": {
+                "type": "number"
+              },
+              "mac_limited": {
+                "type": "boolean"
+              },
+              "max_pct": {
+                "type": "number"
+              }
+            }
+          },
+          "directions": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "p1_to_p2": {
+                "$ref": "#/$defs/direction"
+              },
+              "p2_to_p1": {
+                "$ref": "#/$defs/direction"
+              }
+            }
+          },
+          "mode_result": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "p1_to_p2": {
+                    "$ref": "#/$defs/mode_latency"
+                  },
+                  "p2_to_p1": {
+                    "$ref": "#/$defs/mode_latency"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "p1_to_p2": {
+                    "$ref": "#/$defs/mode_frame_loss"
+                  },
+                  "p2_to_p1": {
+                    "$ref": "#/$defs/mode_frame_loss"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "p1_to_p2": {
+                    "$ref": "#/$defs/mode_back_to_back"
+                  },
+                  "p2_to_p1": {
+                    "$ref": "#/$defs/mode_back_to_back"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "p1_to_p2": {
+                    "$ref": "#/$defs/mode_recovery"
+                  },
+                  "p2_to_p1": {
+                    "$ref": "#/$defs/mode_recovery"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "p1_to_p2": {
+                    "$ref": "#/$defs/mode_burst"
+                  },
+                  "p2_to_p1": {
+                    "$ref": "#/$defs/mode_burst"
+                  }
+                }
+              },
+              {
+                "$ref": "#/$defs/mode_reset"
+              }
+            ]
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "t",
+                "type"
+              ],
+              "properties": {
+                "t": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                },
+                "port": {
+                  "type": "string"
+                },
+                "detail": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "ip_size",
+          "frame_size",
+          "direction",
+          "broadcast",
+          "status",
+          "flags",
+          "max_pass_pct",
+          "l1_mbps",
+          "ip_mbps",
+          "fps",
+          "lat_avg_ns_at_max"
+        ],
+        "properties": {
+          "ip_size": {
+            "type": "integer"
+          },
+          "frame_size": {
+            "type": "integer"
+          },
+          "direction": {
+            "enum": [
+              "p1_to_p2",
+              "p2_to_p1"
+            ]
+          },
+          "broadcast": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "at_max",
+              "below_start",
+              "no_path",
+              "mtu_exceeded",
+              "invalid",
+              "not_measured"
+            ]
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "non_monotonic",
+                "anomaly",
+                "pause_seen",
+                "neighbor_changed",
+                "unstable",
+                "mac_limited",
+                "reorder_seen",
+                "operator_timeout"
+              ]
+            },
+            "uniqueItems": true
+          },
+          "max_pass_pct": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "l1_mbps": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "ip_mbps": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fps": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "lat_avg_ns_at_max": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "t",
+          "type"
+        ],
+        "properties": {
+          "t": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "port": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "trial": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seq_no",
+        "phase",
+        "rate_pct",
+        "valid",
+        "pass",
+        "counted",
+        "trial_id",
+        "duration_s",
+        "counters",
+        "derived",
+        "latency_ns",
+        "histogram",
+        "flags",
+        "events"
+      ],
+      "properties": {
+        "seq_no": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "phase": {
+          "enum": [
+            "probe",
+            "coarse",
+            "fine",
+            "search",
+            "verify",
+            "latency",
+            "frame_loss",
+            "back_to_back",
+            "recovery",
+            "reset",
+            "burst"
+          ]
+        },
+        "rate_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "valid": {
+          "type": "boolean"
+        },
+        "pass": {
+          "type": "boolean"
+        },
+        "counted": {
+          "type": "boolean"
+        },
+        "aborted": {
+          "type": "boolean"
+        },
+        "trial_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        },
+        "duration_s": {
+          "type": "number"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "pkt_limit": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "burst_n": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "burst_period_ns": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rate2_pct": {
+              "type": "number"
+            },
+            "phase2_s": {
+              "type": "number"
+            },
+            "bcast_n": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "duration_set_s": {
+              "type": "number"
+            },
+            "reset_type": {
+              "enum": [
+                "hardware",
+                "software",
+                "power"
+              ]
+            }
+          }
+        },
+        "counters": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tx_pkts",
+            "rx_pkts",
+            "dup",
+            "payload_err",
+            "late",
+            "late_old",
+            "gap",
+            "stale",
+            "pause_rx",
+            "bcast_tx",
+            "bcast_rx",
+            "gap_events",
+            "loss_last_ts",
+            "iat_max",
+            "iat_max_end_tb",
+            "phase2_tb",
+            "inj_drop",
+            "inj_dup",
+            "inj_reorder",
+            "inj_corrupt",
+            "tx_first_tb",
+            "tx_last_tb",
+            "rx_first_tb",
+            "rx_last_tb",
+            "start_tb",
+            "end_tb",
+            "snap_tb",
+            "learn_tx",
+            "learn_rx",
+            "rx_bytes",
+            "lat_count",
+            "lat_sum",
+            "lat_min",
+            "lat_max",
+            "jit_count",
+            "jit_sum",
+            "jit_max",
+            "cls"
+          ],
+          "properties": {
+            "tx_pkts": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rx_pkts": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "dup": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "payload_err": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "late": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "late_old": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "gap": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "stale": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "pause_rx": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "bcast_tx": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "bcast_rx": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "gap_events": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "loss_last_ts": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "iat_max": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "iat_max_end_tb": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "phase2_tb": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "inj_drop": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "inj_dup": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "inj_reorder": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "inj_corrupt": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tx_first_tb": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "tx_last_tb": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rx_first_tb": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rx_last_tb": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "start_tb": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "end_tb": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "snap_tb": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "learn_tx": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "learn_rx": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rx_bytes": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lat_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lat_sum": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lat_min": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lat_max": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "jit_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "jit_sum": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "jit_max": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cls": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "rx_total",
+                "rx_err",
+                "test",
+                "frag",
+                "wrong_port",
+                "bad_magic",
+                "ip_opt",
+                "mac_mismatch",
+                "other",
+                "ctrl",
+                "slow_rx_overflow"
+              ],
+              "properties": {
+                "rx_total": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "rx_err": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "test": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "frag": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "wrong_port": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "bad_magic": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "ip_opt": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "mac_mismatch": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "other": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "ctrl": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "slow_rx_overflow": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        },
+        "derived": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "rx_good",
+            "lost",
+            "loss_pct",
+            "tx_l1_mbps",
+            "rx_l1_mbps",
+            "rx_ip_mbps",
+            "rx_fps"
+          ],
+          "properties": {
+            "rx_good": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lost": {
+              "type": "integer"
+            },
+            "loss_pct": {
+              "type": "number"
+            },
+            "tx_l1_mbps": {
+              "type": "number"
+            },
+            "rx_l1_mbps": {
+              "type": "number"
+            },
+            "rx_ip_mbps": {
+              "type": "number"
+            },
+            "rx_fps": {
+              "type": "number"
+            }
+          }
+        },
+        "latency_ns": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "raw",
+            "calibrated",
+            "jitter_avg",
+            "jitter_max"
+          ],
+          "properties": {
+            "raw": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "avg",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "type": "number"
+                    },
+                    "avg": {
+                      "type": "number"
+                    },
+                    "max": {
+                      "type": "number"
+                    }
+                  }
+                }
+              ]
+            },
+            "calibrated": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "avg",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "type": "number"
+                    },
+                    "avg": {
+                      "type": "number"
+                    },
+                    "max": {
+                      "type": "number"
+                    }
+                  }
+                }
+              ]
+            },
+            "jitter_avg": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "jitter_max": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          }
+        },
+        "histogram": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "offset_ns",
+            "bin_ns",
+            "underflow",
+            "bins",
+            "overflow"
+          ],
+          "properties": {
+            "offset_ns": {
+              "type": "number"
+            },
+            "bin_ns": {
+              "type": "number"
+            },
+            "underflow": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "bins": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "minItems": 62,
+              "maxItems": 62
+            },
+            "overflow": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "non_monotonic",
+              "anomaly",
+              "pause_seen",
+              "neighbor_changed",
+              "unstable",
+              "mac_limited",
+              "reorder_seen",
+              "operator_timeout"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "t",
+              "type"
+            ],
+            "properties": {
+              "t": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "port": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "direction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "trials"
+      ],
+      "properties": {
+        "verdict": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "status",
+            "flags",
+            "max_pass_pct",
+            "l1_mbps",
+            "ip_mbps",
+            "fps",
+            "latency_ns_at_max"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "at_max",
+                "below_start",
+                "no_path",
+                "mtu_exceeded",
+                "invalid",
+                "not_measured"
+              ]
+            },
+            "flags": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "non_monotonic",
+                  "anomaly",
+                  "pause_seen",
+                  "neighbor_changed",
+                  "unstable",
+                  "mac_limited",
+                  "reorder_seen",
+                  "operator_timeout"
+                ]
+              },
+              "uniqueItems": true
+            },
+            "max_pass_pct": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "l1_mbps": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "ip_mbps": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "fps": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "latency_ns_at_max": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "min",
+                    "avg",
+                    "max"
+                  ],
+                  "properties": {
+                    "min": {
+                      "type": "number"
+                    },
+                    "avg": {
+                      "type": "number"
+                    },
+                    "max": {
+                      "type": "number"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "trials": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/trial"
+          }
+        }
+      }
+    },
+    "mode_latency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "rate_pct",
+        "repeats",
+        "lat_avg_ns",
+        "definition",
+        "bit_forwarding_ns",
+        "store_and_forward_ns"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "ok",
+            "not_measured"
+          ]
+        },
+        "rate_pct": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "repeats": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "seq_no",
+              "lat_min_ns",
+              "lat_avg_ns",
+              "lat_max_ns",
+              "jit_avg_ns",
+              "jit_max_ns",
+              "samples"
+            ],
+            "properties": {
+              "seq_no": {
+                "type": "integer"
+              },
+              "lat_min_ns": {
+                "type": "number"
+              },
+              "lat_avg_ns": {
+                "type": "number"
+              },
+              "lat_max_ns": {
+                "type": "number"
+              },
+              "jit_avg_ns": {
+                "type": "number"
+              },
+              "jit_max_ns": {
+                "type": "number"
+              },
+              "samples": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "lat_avg_ns": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "definition": {
+          "enum": [
+            "store_and_forward",
+            "bit_forwarding"
+          ]
+        },
+        "bit_forwarding_ns": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "store_and_forward_ns": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "mode_frame_loss": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "points"
+      ],
+      "properties": {
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "seq_no",
+              "rate_pct",
+              "loss_pct"
+            ],
+            "properties": {
+              "seq_no": {
+                "type": "integer"
+              },
+              "rate_pct": {
+                "type": "number"
+              },
+              "loss_pct": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    },
+    "mode_back_to_back": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "n_max",
+        "resolution_frames",
+        "repeats",
+        "avg_frames",
+        "stdev_frames",
+        "min_frames",
+        "max_frames",
+        "at_max"
+      ],
+      "properties": {
+        "n_max": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "resolution_frames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "repeats": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "frames",
+              "at_max",
+              "trials"
+            ],
+            "properties": {
+              "frames": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "at_max": {
+                "type": "boolean"
+              },
+              "trials": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "avg_frames": {
+          "type": "number"
+        },
+        "stdev_frames": {
+          "type": "number"
+        },
+        "min_frames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_frames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "at_max": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "mode_recovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "throughput_pct",
+        "overload_pct",
+        "repeats",
+        "recovery_ns",
+        "a_tb",
+        "b_tb",
+        "flags"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "ok",
+            "not_applicable",
+            "not_overloaded"
+          ]
+        },
+        "throughput_pct": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "overload_pct": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "repeats": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "seq_no",
+              "status",
+              "recovery_ns",
+              "a_tb",
+              "b_tb",
+              "flags"
+            ],
+            "properties": {
+              "seq_no": {
+                "type": "integer"
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "not_overloaded"
+                ]
+              },
+              "recovery_ns": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "a_tb": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "b_tb": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "flags": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "non_monotonic",
+                    "anomaly",
+                    "pause_seen",
+                    "neighbor_changed",
+                    "unstable",
+                    "mac_limited",
+                    "reorder_seen",
+                    "operator_timeout"
+                  ]
+                },
+                "uniqueItems": true
+              }
+            }
+          }
+        },
+        "recovery_ns": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "a_tb": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "b_tb": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "non_monotonic",
+              "anomaly",
+              "pause_seen",
+              "neighbor_changed",
+              "unstable",
+              "mac_limited",
+              "reorder_seen",
+              "operator_timeout"
+            ]
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "mode_reset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rate_pct",
+        "types"
+      ],
+      "properties": {
+        "rate_pct": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "seq_no",
+              "status",
+              "reset_ns",
+              "a_tb",
+              "b_tb",
+              "flags"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "hardware",
+                  "software",
+                  "power"
+                ]
+              },
+              "seq_no": {
+                "type": "integer"
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "no_recovery",
+                  "reset_not_observed",
+                  "skipped"
+                ]
+              },
+              "reset_ns": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "a_tb": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "b_tb": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "flags": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "non_monotonic",
+                    "anomaly",
+                    "pause_seen",
+                    "neighbor_changed",
+                    "unstable",
+                    "mac_limited",
+                    "reorder_seen",
+                    "operator_timeout"
+                  ]
+                },
+                "uniqueItems": true
+              }
+            }
+          }
+        }
+      }
+    },
+    "mode_burst": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sizes"
+      ],
+      "properties": {
+        "sizes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "burst_size",
+              "status",
+              "burst_time_ns",
+              "min_period_ns",
+              "min_gap_ns"
+            ],
+            "properties": {
+              "burst_size": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "line_rate",
+                  "not_found"
+                ]
+              },
+              "burst_time_ns": {
+                "type": "number"
+              },
+              "min_period_ns": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "min_gap_ns": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -327,7 +327,7 @@ func (c *checker) checkB2BTrials(path string, dir *result.Direction, b *result.B
 	// Chia các lần thử được chấm thành từng lần lặp: mỗi lần lặp bắt đầu bằng lần thử N_max.
 	var reps [][]*result.TrialRecord
 	for _, t := range dir.Trials {
-		if t.Phase != result.PhaseBackToBack || !t.Counted {
+		if t.Phase != result.PhaseBackToBack || !t.Counted || !t.Valid {
 			continue
 		}
 		if t.Params != nil && t.Params.PktLimit == b.NMax {

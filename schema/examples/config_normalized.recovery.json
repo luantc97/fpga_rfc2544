@@ -1,0 +1,64 @@
+{
+  "name": "",
+  "profile": "basic",
+  "mode": "recovery",
+  "ip_version": 4,
+  "direction": "bidir",
+  "ip_sizes": [
+    46
+  ],
+  "rate": {
+    "start": 10,
+    "step": 10,
+    "max": 100,
+    "step_fine": null
+  },
+  "trial_s": 30,
+  "loss_max_pct": 0,
+  "learn_wait_s": 0,
+  "settle_s": 0,
+  "broadcast_pct": 0,
+  "throughput": {
+    "search": "linear",
+    "resolution_pct": 0.1,
+    "search_trial_s": 30
+  },
+  "latency": {
+    "rate_from": "throughput",
+    "rate_pct": null,
+    "repeats": 20,
+    "latency_s": 120,
+    "dut_type": "store_and_forward"
+  },
+  "back_to_back": {
+    "b2b_max_s": 2,
+    "repeats": 50,
+    "resolution_frames": null
+  },
+  "recovery": {
+    "throughput_pct": 60,
+    "overload_s": 10,
+    "recover_s": 10,
+    "repeats": 2
+  },
+  "reset": {
+    "throughput_pct": null,
+    "reset_types": [
+      "hardware",
+      "software",
+      "power"
+    ],
+    "reset_timeout_s": 300,
+    "stable_s": 5
+  },
+  "burst": {
+    "burst_sizes": [
+      16,
+      64,
+      256,
+      1024
+    ],
+    "burst_max_period_us": 1000,
+    "resolution_pct": 1
+  }
+}

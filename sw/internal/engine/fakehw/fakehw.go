@@ -371,13 +371,14 @@ func (h *HW) RunTrial(ctx context.Context, spec hw.TrialSpec) (hw.TrialCounters,
 	resetMode := h.isResetSpec(spec)
 	stopped := false
 	if resetMode {
+		timer := h.Clock.After(spec.Duration)
 		h.mu.Lock()
 		h.running = &runState{spec: spec, start: h.Clock.Now(), startTb: startTb}
 		h.mu.Unlock()
 		select {
 		case <-ctx.Done():
 			stopped = true
-		case <-h.Clock.After(spec.Duration):
+		case <-timer:
 		}
 		el := h.Clock.Now().Sub(h.running.start)
 		if stopped {

@@ -525,6 +525,17 @@ func (e *Engine) resetHold(typ string, cfg result.ResetConfig, sz *sizeRun) func
 				rxPorts[rx] = true
 			}
 		}
+		// Chờ trial thật sự chạy (RunTrial ở goroutine khác; START qua CDC) trước khi lấy mốc. Đây là chờ phần cứng,
+		// không phải thời gian đo, nên dùng đồng hồ thật.
+		for !e.hw.Progress().Running {
+			select {
+			case <-done:
+				return holdResult{}
+			case <-ctx.Done():
+				return holdResult{}
+			case <-time.After(2 * time.Millisecond):
+			}
+		}
 		last := e.hw.Progress().RxPkts
 		streak := 0
 		for {

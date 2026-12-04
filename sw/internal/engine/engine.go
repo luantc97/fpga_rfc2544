@@ -443,6 +443,11 @@ func (e *Engine) runSize(ctx context.Context, ipSize int, bcast bool) error {
 				if flag != "" {
 					v.Flags = result.AddFlag(v.Flags, flag)
 				}
+				if measuresThroughput(e.cfg) {
+					dir := r.Results[sz.idx].Directions[d]
+					FinishVerdict(v, dir.Trials, sz.theory)
+					result.VerdictRates(v, ipSize, e.line)
+				}
 			}
 		})
 	}
