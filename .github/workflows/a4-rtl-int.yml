@@ -16,3 +16,5 @@ jobs:
         run: make -C hw/tb/int
       - name: cosim tp_top so với mô hình (bỏ qua nếu A2/A3 chưa ghép)
         run: make -C hw/tb/top
+      - name: adapter MAC PG292 (DW 8) và PG211 (DW 32)
+        run: make -C hw/tb/mac_adapter

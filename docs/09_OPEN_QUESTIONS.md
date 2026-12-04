@@ -157,3 +157,25 @@ A2 (`hw/tb/tx/README.md`) đề xuất một cờ báo khi generator không kị
 nào xảy ra (`UNDERRUN 0` cả DW = 8 và 32), nhưng trên board đây là dấu hiệu duy nhất cho thấy số đo tốc độ sai.
 Đề xuất: `PORT_STATUS` bit 8 `GEN_UNDERRUN`, W1C, dính tới khi xóa; A4 đã nối sẵn tín hiệu tới `tp_port` (chưa ra thanh
 ghi). Là đổi hợp đồng C2 nên phải có ADR và chờ chủ dự án duyệt.
+
+**Q-25 — Kết quả tra PG292 cho Q-01, Q-02 (đổi mode 1G/10G)** · A4 tra, A5 + chủ dự án xác nhận · trước M3
+Đã đọc PG292 3.0 trên docs.amd.com (không có Vivado để thử):
+- Lõi có tùy chọn "Runtime Switch: 1G/10G" (mặc định). Clock AXIS: `tx_clk_out`/`rx_clk_out` = 156,25 MHz ở 10G 64 bit,
+  125 MHz ở 1G. `stat_rx_block_lock` không hợp lệ ở 1G (adapter dùng `stat_rx_status`).
+- Chưa thấy cách điều khiển đổi mode trong tài liệu lõi; example design có GPIO `mode_change`, `core_speed`
+  (01 = 1G, 10 = 10G) và có thanh ghi `STAT_CORE_SPEED_REG` (0x0180). Adapter `tp_mac_pg292` chỉ chuyển mã
+  (`ip_core_speed`, `ip_core_speed_req`); việc đổi thật nằm ở `macdrv/pg292` (A5).
+- Ở 1G giao diện có còn 64 bit không: chưa thấy (64 bit × 125 MHz = 8 Gb/s, nên nếu còn 64 bit thì IP phải điều nhịp
+  bằng `tready`). Lõi không phụ thuộc vì luôn theo `tready` và đo `PORT_CLK_HZ`.
+- Không thấy điều khiển đệm khung ngắn → adapter tự đệm lên 60 B. IP phải đặt `ctl_tx_fcs_ins_enable = 1`,
+  `ctl_rx_delete_fcs = 1`.
+Cần: chủ dự án tạo IP trong Vivado bản đang dùng, gửi template instantiation (file `.veo`) để A4 khớp tên cổng.
+
+**Q-26 — Kết quả tra PG211 cho Q-03 (40G)** · A4 tra, chủ dự án xác nhận · trước M5
+- PG211 mặc định dùng AXIS 128 bit xếp chồng (hai khung chung beat). Có tùy chọn "AXIS 256 bit thường cho 40G"
+  (`tdata[255:0]`, `tkeep[31:0]`, `tlast`, `tuser`), PG211 khuyên dùng cho speed grade -1. **Đề xuất chọn tùy chọn
+  256 bit**: khớp thẳng C3, adapter `tp_mac_pg211` viết theo cách này. Nếu không dùng được thì phải viết bộ chuyển
+  xếp chồng → C3 (thêm việc, R-01).
+- Tần số clock AXIS ở 40G 256 bit chưa chắc (bảng trễ PG211 v3.0 ghi 312,5 MHz; 256 bit × 156,25 MHz đã đủ 40 Gb/s).
+  Lõi không giả định, nhưng OOC timing (R-01) phải chạy ở tần số thật. Cần template `.veo` và tần số từ Vivado.
+- `tready` có thể xuống bất kỳ lúc nào và phải dừng ngay: thanh ghi trong adapter giữ đúng quy tắc AXIS.
