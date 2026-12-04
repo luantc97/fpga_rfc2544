@@ -109,3 +109,25 @@ và 3 đổi chỗ). Mô hình và vector đã cập nhật.
 triển/CI, không vào sản phẩm.
 Đề xuất: đồng ý.
 **→ ĐÃ TRẢ LỜI 04/12/2026:** Chủ dự án đồng ý (ADR-014 ACCEPTED).
+
+## 6. Câu hỏi phát sinh khi làm M2 — A4 (RTL tích hợp)
+
+Số Q/R dưới đây có thể trùng với mục do agent khác thêm song song; A0 đánh lại số khi ghép.
+
+**Q-20 — Tín hiệu bên cạnh của C3 (`02` §8.3) thuộc miền clock nào?** · A4 nêu, A0 xác nhận · không chặn
+§8.3 không nói `link_up`, `block_lock`, `speed_act`, `stat_rx_pause` (adapter → lõi) và `speed_req`, `dp_reset`,
+`pma_loopback` (lõi → adapter) ở miền nào; mỗi IP đưa ra ở miền khác nhau.
+Đề xuất (đã ghi ở đầu `hw/rtl/core/tp_mac_if.sv`, `tp_mac_model` làm theo): lõi coi mọi tín hiệu adapter → lõi là bất
+đồng bộ, tự đồng bộ 2 tầng; tín hiệu lõi → adapter là mức tĩnh, adapter tự đồng bộ. `stat_rx_pause` là xung nên nếu
+sau này dùng (Q-18 của A3) adapter phải kéo dài hoặc đổi thành bộ đếm. Là làm rõ, không đổi tín hiệu.
+
+**Q-21 — Lõi được rút `tx_tvalid` ở SOP trước handshake không? (trả lời Q-18 của A2)** · A4 nêu, A0 xác nhận · trước M3
+Generator hạ `tvalid` khi trial dừng đúng lúc MAC giữ `tready` = 0 ở beat SOP. C3 §8.1 ghi "từ SOP tới `tlast` giữ
+liên tục 1"; A4 hiểu "SOP" là chu kỳ handshake beat đầu, nên trước handshake chưa có khung nào bắt đầu.
+- `tp_mac_model`: chấp nhận, đếm `sop_withdraw` (không phải lỗi; `STRICT_AXIS = 1` để coi là lỗi).
+- Adapter thật: MAC Xilinx lấy dữ liệu khi `tvalid && tready`, nên beat chưa handshake không vào MAC. Chưa đối chiếu
+  được với PG292/PG211 bản chủ dự án dùng (không có tài liệu, không có Vivado); A4 ghi kết luận vào adapter khi viết, và
+  nếu IP nào không chịu được thì adapter giữ beat SOP lại (một thanh ghi chờ, không làm lệch `tx_ts` vì handshake SOP
+  của generator vẫn là chu kỳ MAC nhận).
+Đề xuất: phương án (a) của A2 (giữ như hiện tại, khớp mô hình); ghi câu "tính từ handshake SOP" vào `02` §8.1 khi A0
+ghép (làm rõ, không đổi tín hiệu).
