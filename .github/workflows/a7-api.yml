@@ -24,4 +24,4 @@ jobs:
       - name: tputctl static arm64
         run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o /tmp/tputctl ./cmd/tputctl
       - name: openapi parses
-        run: python3 -c "import yaml; d = yaml.safe_load(open('../schema/openapi.yaml')); assert d['openapi'].startswith('3.1')"
+        run: pip install pyyaml && python3 -c "import yaml; d = yaml.safe_load(open('../schema/openapi.yaml')); assert d['openapi'].startswith('3.1')"

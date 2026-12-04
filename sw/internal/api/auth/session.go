@@ -48,6 +48,11 @@ func (s *Sessions) New(u User) Session {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	now := s.now()
+	for id, old := range s.m { // dọn phiên đã hết hạn để bộ nhớ không tăng mãi
+		if now.Sub(old.LastSeen) > s.idle {
+			delete(s.m, id)
+		}
+	}
 	ss := &Session{ID: randHex(32), User: u.Name, Role: u.Role, MustChange: u.MustChange, Created: now, LastSeen: now}
 	s.m[ss.ID] = ss
 	return *ss
@@ -107,6 +112,7 @@ type Limiter struct {
 
 type limitRec struct {
 	fails int
+	last  time.Time
 	until time.Time
 }
 
@@ -139,14 +145,23 @@ func (l *Limiter) Check(addr string) time.Duration {
 func (l *Limiter) Fail(addr string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	now := l.now()
+	if len(l.m) > 4096 { // dọn địa chỉ lâu không sai và đã hết khóa
+		for a, x := range l.m {
+			if now.Sub(x.last) > l.Lock && now.After(x.until) {
+				delete(l.m, a)
+			}
+		}
+	}
 	r, ok := l.m[addr]
 	if !ok {
 		r = &limitRec{}
 		l.m[addr] = r
 	}
 	r.fails++
+	r.last = now
 	if r.fails >= l.MaxFails {
-		r.until = l.now().Add(l.Lock)
+		r.until = now.Add(l.Lock)
 		return true
 	}
 	return false
