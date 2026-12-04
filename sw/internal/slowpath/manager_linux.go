@@ -487,9 +487,11 @@ func (m *Manager) Ping(ctx context.Context, p hw.PortID, addr netip.Addr, count 
 	}
 	defer unix.Close(fd)
 	_ = unix.SetsockoptTimeval(fd, unix.SOL_SOCKET, unix.SO_RCVTIMEO, &unix.Timeval{Usec: 100_000})
-	var sa unix.Sockaddr = &unix.SockaddrInet4{Addr: addr.As4()}
+	var sa unix.Sockaddr
 	reqType, repType := byte(8), byte(0)
-	if addr.Is6() {
+	if addr.Is4() {
+		sa = &unix.SockaddrInet4{Addr: addr.As4()}
+	} else {
 		sa = &unix.SockaddrInet6{Addr: addr.As16()}
 		reqType, repType = 128, 129
 	}
