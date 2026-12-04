@@ -4,7 +4,8 @@ Các thuật toán này là chuẩn cho engine phần mềm và cho bản tham c
 
 ## 1. Cấu hình bài đo
 
-Một bài đo là một tài liệu JSON theo `schema/test_config.schema.json` (hợp đồng C5). Cấu hình cổng (MAC, IP, gateway,
+Một bài đo là một tài liệu JSON theo `schema/test_config.schema.json` (hợp đồng C5). Cấu hình có thể lưu trên thiết bị,
+tải về và tải lên lại (`06` §4.1). Cấu hình cổng (MAC, IP, gateway,
 MAC next-hop, mode) **không** nằm trong cấu hình bài đo; khi chạy được chép vào kết quả.
 
 ### 1.1 Trường chung

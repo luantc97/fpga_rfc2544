@@ -8,7 +8,7 @@
 
 ## 2. Hợp đồng giao diện
 
-Có năm hợp đồng (C1–C5, `docs/07_PLAN.md` §2). Mỗi agent **chỉ dùng** hợp đồng, không đọc mã nội bộ của agent khác để
+Có sáu hợp đồng (C1–C6, `docs/07_PLAN.md` §2). Mỗi agent **chỉ dùng** hợp đồng, không đọc mã nội bộ của agent khác để
 suy ra giao diện.
 
 - Phát hiện hợp đồng sai, thiếu hay mâu thuẫn: **không tự sửa**. Ghi một mục `Q-xx` (câu hỏi) hoặc `R-xx` (rủi ro)

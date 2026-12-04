@@ -110,6 +110,7 @@ Mỗi REQ được nghiệm thu bởi ít nhất một AC trong `08_ACCEPTANCE.m
 | REQ-084 | C | Bảo mật tối thiểu khi nghe trên `eth0` theo `06` §7 (ADR-010, chờ duyệt) |
 | REQ-085 | C | Lưu kết quả bền vững trên thiết bị; liệt kê, tải, xóa qua API |
 | REQ-086 | C | Script vẽ 4 biểu đồ chuẩn từ file kết quả (`06` §3.3) |
+| REQ-087 | C | **Cấu hình bài đo đã lưu**: người dùng lưu cấu hình bài đo trên thiết bị (đặt tên, mô tả), liệt kê, mở lại để chạy hoặc sửa, đổi tên, xóa; **tải về** máy mình dưới dạng file JSON; **tải lên** file đã lưu trước đó (kể cả từ máy đo khác). File tải lên được kiểm hợp lệ theo schema trước khi lưu, báo mọi lỗi kèm đường dẫn trường. Làm được qua API, CLI và web (`06` §4.1) |
 
 ## 9. Kỹ thuật và tài liệu
 

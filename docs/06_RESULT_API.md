@@ -1,7 +1,8 @@
 # 06 — Kết quả, API, CLI, web, bảo mật (hợp đồng C4, C5)
 
 Phiên bản hợp đồng: **C4 v1.0** (REST + WebSocket, §4–5), **C5 v1.0** (kết quả và cấu hình, §1–3).
-Bản máy đọc được: `schema/openapi.yaml`, `schema/test_config.schema.json`, `schema/result.schema.json`
+Bản máy đọc được: `schema/openapi.yaml`, `schema/test_config.schema.json`, `schema/saved_config.schema.json`,
+`schema/result.schema.json`
 (JSON Schema 2020-12, `$id` là URI tuyệt đối, ví dụ `https://tput.local/schema/result.schema.json`). Tạo ở Phase 1,
 phải khớp file này.
 
@@ -139,8 +140,15 @@ Mã lỗi: `invalid_config`, `busy` (409), `not_found`, `link_down`, `unauthoriz
 | POST | `/ports/{p}/ping` | vận hành | Ping từ netns của cổng |
 | GET | `/ports/{p}/neighbors` | xem | Bảng neighbor của netns |
 | GET | `/ports/{p}/counters` | xem | Snapshot bộ đếm ngay (chẩn đoán) |
+| GET | `/configs` | xem | Danh sách cấu hình đã lưu (id, tên, mô tả, mode, thời gian sửa) |
+| POST | `/configs` | vận hành | Lưu cấu hình mới `{name, description, config}`; kiểm hợp lệ trước khi lưu |
+| GET | `/configs/{id}` | xem | Một cấu hình đã lưu (dạng file §4.1) |
+| PUT | `/configs/{id}` | vận hành | Sửa nội dung, tên, mô tả |
+| DELETE | `/configs/{id}` | vận hành | Xóa |
+| GET | `/configs/{id}/download` | xem | Tải về file `<tên>.tput.json` (`Content-Disposition: attachment`) |
+| POST | `/configs/upload` | vận hành | Tải lên file (multipart hoặc JSON thô); kiểm hợp lệ; trùng tên thì trả 409 trừ khi `?on_conflict=rename\|overwrite` |
 | POST | `/tests/validate` | xem | Kiểm cấu hình, trả mọi lỗi và `estimate_s` |
-| POST | `/tests` | vận hành | Bắt đầu bài đo; 409 nếu đang bận |
+| POST | `/tests` | vận hành | Bắt đầu bài đo từ cấu hình trong thân yêu cầu hoặc `{"config_id": "..."}`; 409 nếu đang bận |
 | GET | `/tests` | xem | Danh sách kết quả đã lưu |
 | GET | `/tests/{id}` | xem | Trạng thái + kết quả tới hiện tại |
 | GET | `/tests/{id}/result.json`, `/result.csv`, `/summary.csv` | xem | Tải file |
@@ -153,6 +161,34 @@ Mã lỗi: `invalid_config`, `busy` (409), `not_found`, `link_down`, `unauthoriz
 | GET/PUT | `/users`, `/users/{name}` | quản trị | Quản lý tài khoản |
 | GET/PUT | `/system/network` | quản trị | Địa chỉ `eth0`, cổng nghe, bật/tắt HTTP |
 | GET/PUT | `/debug/reg/{offset}` | quản trị | Chỉ khi daemon chạy `--debug` |
+
+### 4.1 Cấu hình bài đo đã lưu
+
+File tải về / tải lên (theo `schema/saved_config.schema.json`, thuộc C5):
+
+```json
+{
+  "kind": "tput_test_config",
+  "schema_version": 1,
+  "name": "rfc2544-full-v4",
+  "description": "Bộ RFC 2544 đầy đủ cho router lab",
+  "created_at": "2026-12-04T10:00:00+07:00",
+  "updated_at": "2026-12-04T10:05:00+07:00",
+  "created_by": { "variant": "10g", "sw_version": "1.0.0" },
+  "config": { "...": "đúng schema/test_config.schema.json" }
+}
+```
+
+- Lưu trên thiết bị ở `/var/lib/tputd/configs/<id>.json`; `id` do daemon sinh, `name` duy nhất (≤ 64 ký tự).
+- Tải lên nhận cả file dạng trên lẫn một cấu hình bài đo trần (chỉ phần `config`); khi đó `name` lấy từ `config.name`
+  hoặc tên file.
+- File tải lên luôn được kiểm theo schema và ràng buộc chéo của `05` §1 như khi chạy, trả **mọi** lỗi kèm đường dẫn
+  trường; file lỗi không được lưu. Giới hạn kích thước 256 KB.
+- `schema_version` cũ hơn được nâng cấp tự động nếu có quy tắc chuyển; mới hơn bản daemon hiểu → từ chối với lỗi rõ.
+- Ràng buộc phụ thuộc thiết bị (tốc độ cổng, MAC next-hop đã apply) **không** kiểm lúc lưu/tải lên, chỉ kiểm lúc chạy,
+  để file lưu từ bản 10G vẫn mở được trên bản 40G; nếu file tạo trên bản khác (`created_by.variant`) thì trả cảnh báo.
+- Từ một kết quả đã có, người dùng lưu lại cấu hình đã dùng (`test.config`) thành cấu hình mới.
+- Có sẵn các mẫu chỉ đọc (một cho mỗi mode RFC 2544), liệt kê cùng `/configs` với `builtin: true`.
 
 ## 5. WebSocket (C4)
 
@@ -175,7 +211,10 @@ tputctl status
 tputctl port show | set p1 --ip 10.0.1.10/24 --gw 10.0.1.1 [--ip6 ... --gw6 ...] [--mac ...]
 tputctl port speed p1 auto|10g|1g
 tputctl port resolve p1 [-6] | apply p1 [-6] [--mac aa:bb:..] | ping p1 <addr> | neigh p1
-tputctl test validate cfg.json | run cfg.json [--follow] | list | show [<id>] | abort | rm <id>
+tputctl config list | show <id> | save cfg.json --name <tên> [--desc ...] | rm <id>
+tputctl config download <id> [-o file.tput.json] | upload file.tput.json [--on-conflict rename|overwrite]
+tputctl config from-result <test_id> --name <tên>
+tputctl test validate cfg.json | run cfg.json|--config <id> [--follow] | list | show [<id>] | abort | rm <id>
 tputctl test ack reset_done|skip
 tputctl test get <id> --json r.json --csv r.csv --summary s.csv
 tputctl calibrate [--sizes 64,512,1500] [--show]
@@ -198,10 +237,11 @@ tputctl debug reg read|write <off> [val] | counters p1
 | Đăng nhập | Tên, mật khẩu; bắt đổi mật khẩu mặc định ở lần đầu |
 | Tổng quan | Bản, phiên bản, link/mode/module p1, p2; sơ đồ p1 – DUT – p2; bài đo đang chạy; cảnh báo |
 | Cổng | MAC/IP/gateway; mode (auto/10G/1G) và nguồn (EEPROM/thử/tay); resolve, apply, ping, bảng neighbor |
-| Tạo bài đo | Chọn profile, mode; form động theo mode; kích thước (gói IP hoặc khung, nút "bộ khung RFC"); lưới tốc độ; kiểm hợp lệ trực tiếp (lỗi gắn đúng trường) và `estimate_s`; nạp mẫu; nhập/xuất JSON |
+| Tạo bài đo | Chọn profile, mode; form động theo mode; kích thước (gói IP hoặc khung, nút "bộ khung RFC"); lưới tốc độ; kiểm hợp lệ trực tiếp (lỗi gắn đúng trường) và `estimate_s`; nút **Lưu** / **Lưu thành bản mới**; mở từ cấu hình đã lưu hoặc mẫu |
+| Cấu hình đã lưu | Danh sách (tên, mô tả, mode, thời gian sửa), tìm theo tên; mở để sửa, **Chạy** ngay, đổi tên, nhân bản, xóa; **Tải về** (file `.tput.json`); **Tải lên** (chọn file hoặc kéo thả) với danh sách lỗi gắn đúng trường nếu file không hợp lệ, hỏi khi trùng tên |
 | Đang chạy | Kích thước, mức hiện tại; bảng lần thử cập nhật trực tiếp; số đếm tạm; biểu đồ vẽ dần; nút Dừng |
 | Thao tác người vận hành | Hộp thoại nổi trên mọi màn hình khi có `operator_action`: kiểu reset, đồng hồ đếm ngược, nút "Đã reset xong" / "Bỏ qua" |
-| Kết quả | Danh sách, lọc, xóa; chi tiết: bảng tóm tắt, khối theo mode, 4 biểu đồ, từng lần thử, histogram, tải JSON/CSV |
+| Kết quả | Danh sách, lọc, xóa; chi tiết: bảng tóm tắt, khối theo mode, 4 biểu đồ, từng lần thử, histogram, tải JSON/CSV; nút "Lưu cấu hình này" |
 | Báo cáo RFC 2544 | Trang in được (PDF qua trình duyệt) theo định dạng RFC, ghi định nghĩa và giới hạn lý thuyết |
 | Bảo trì | Selftest, hiệu chuẩn, nhật ký sự kiện, tài khoản, mạng quản trị (quyền quản trị) |
 

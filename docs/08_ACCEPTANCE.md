@@ -32,6 +32,7 @@ Bộ kích thước chuẩn: `S = {46 (chỉ v4), 64, 128, 256, 512, 1024, 1500,
 | AC-22 | C | Độ bền | HW | 24 giờ lặp bài đo đầy đủ (S, bidir, 30 s): không `anomaly`/`invalid` ngoài dự kiến; RSS daemon tăng ≤ 10 % (mốc lấy sau khi vòng sự kiện đầy); rút/cắm cáp giữa chừng đúng `05` §5; abort giữa chừng → bài sau chạy bình thường | 074, 076 |
 | AC-23 | C | Tái lập và tài liệu | — | Người khác clone repo, làm theo tài liệu build, ra bitstream và binary chạy được; REGISTER_MAP sinh tự động khớp RTL; `regress-quick` < 10 phút; mọi mô phỏng chạy ở hai `DW` | 007, 090–093 |
 | AC-24 | C | Đo qua DUT thật (tham khảo) | HW + DUT | Với một DUT do chủ dự án chọn (Q-10): bài throughput RFC hoàn thành, kết quả hợp lý và lặp lại được (2 lần chênh ≤ 1 bước phân giải) | 071 |
+| AC-25 | C | Cấu hình bài đo đã lưu | SW + HW | Qua API, CLI và web: lưu, liệt kê, sửa, đổi tên, xóa; tải về rồi tải lên lại (trên cùng máy và máy khác) cho ra cấu hình giống hệt và chạy được; file sai schema/ràng buộc bị từ chối với mọi lỗi kèm đường dẫn trường và không được lưu; trùng tên xử lý đúng `on_conflict`; chạy bài đo bằng `config_id` | 087 |
 
 Ghi chú:
 - AC-04 là AC phần cứng quan trọng nhất của bản 10G; không đạt AC-04 thì chưa chuyển sang M5.
