@@ -1,0 +1,26 @@
+name: model-regs-vectors
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - run: pip install pyyaml coverage
+      - name: regs/gen.py --check
+        run: python3 regs/gen.py --check
+      - name: vectors --check
+        run: python3 -m model.vectors --check
+      - name: unit tests + coverage >= 95 %
+        run: |
+          python3 -m coverage run --source=model,regs --omit='*/tests/*' -m unittest discover -s . -p 'test_*.py' -t .
+          python3 -m coverage report --fail-under=95

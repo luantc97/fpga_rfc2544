@@ -1,0 +1,28 @@
+{
+ "scenario": "golden_v6_64",
+ "kind": "frame",
+ "contract": "C1 v1.0",
+ "dw": 32,
+ "description": "Vector chuẩn V6-64-A (03 §6)",
+ "config": {
+  "seq": 1,
+  "tx_ts": 4096,
+  "trial_id": 1,
+  "learning": 0,
+  "src_port": 0
+ },
+ "field_offsets": {
+  "udp_csum": 60,
+  "test_hdr": 62,
+  "tx_ts": 70,
+  "payload": 78
+ },
+ "frames": [
+  {
+   "index": 0,
+   "sop_beat": 0,
+   "nbeats": 3,
+   "len": 78
+  }
+ ]
+}

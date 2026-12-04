@@ -1,0 +1,368 @@
+# Bản đồ thanh ghi tp_regs — NGUỒN DUY NHẤT (ADR-008), hợp đồng C2 v1.0.
+# Phải khớp docs/04_REGISTER_MAP.md; `python3 regs/gen.py --check` kiểm điều này và kiểm các file sinh ra.
+# Không sửa tay các file sinh ra; sửa file này rồi chạy `python3 regs/gen.py`.
+#
+# Quy ước trường:
+#   name    tên định danh (tiếng Anh, chữ hoa) dùng trong mã sinh ra
+#   doc     nhãn đúng như cột "Tên"/"Bộ đếm" trong docs/04 (dùng để đối chiếu)
+#   offset  offset từ gốc khối (global) hoặc từ gốc cổng (port)
+#   width   32 (mặc định) hoặc 64 (cặp _LO ở offset, _HI ở offset + 4)
+#   count, stride  mảng thanh ghi (phần tử i ở offset + i·stride)
+#   access  RO | RW | WO | W1C | RO+W1C
+#   reset   giá trị sau reset (số), hoặc reset_expr (biểu thức theo tham số build)
+#   fields  danh sách {name, bits: "hi:lo" | n, access (nếu khác thanh ghi), reset, desc}
+
+contract: C2
+version: "1.0"
+
+block:
+  name: tp_regs
+  size: 0x10000
+  base_default: 0xA0000000
+
+params:
+  - {name: TB_FREQ_HZ, desc: "Tần số danh định tb_clk (Hz), tham số build"}
+  - {name: DW, desc: "Độ rộng datapath (byte/beat): 8 hoặc 32"}
+  - {name: BUILD_ID, desc: "Unix time lúc build"}
+  - {name: RTL_VERSION, desc: "[23:16] major, [15:8] minor, [7:0] patch"}
+  - {name: VARIANT, desc: "1 = bản 10G (PG292), 2 = bản 40G (PG211)"}
+
+constants:
+  ID_VALUE: 0x54505554
+  NPORT: 2
+  HIST_BINS: 64
+  SEQ_WINDOW: 64
+  IP_SIZE_MIN_V4: 46
+  IP_SIZE_MIN_V6: 64
+  IP_SIZE_MAX: 1600
+  CFG_TIMEOUT_AXIL_CYCLES: 2048
+
+global:
+  - {name: ID, doc: ID, offset: 0x0000, access: RO, reset: 0x54505554, desc: "Mã nhận dạng \"TPUT\""}
+  - name: VERSION
+    doc: VERSION
+    offset: 0x0004
+    access: RO
+    reset_expr: RTL_VERSION
+    desc: "Phiên bản RTL"
+    fields:
+      - {name: PATCH, bits: "7:0"}
+      - {name: MINOR, bits: "15:8"}
+      - {name: MAJOR, bits: "23:16"}
+  - {name: BUILD_ID, doc: BUILD_ID, offset: 0x0008, access: RO, reset_expr: BUILD_ID, desc: "Unix time lúc build"}
+  - name: CAPS
+    doc: CAPS
+    offset: 0x000C
+    access: RO
+    desc: "Khả năng của bitstream"
+    fields:
+      - {name: NPORT, bits: "3:0", reset: 2, desc: "Số cổng"}
+      - {name: HIST_BINS, bits: "11:4", reset: 64, desc: "Số bin histogram"}
+      - {name: SEQ_WINDOW, bits: "19:12", reset: 64, desc: "Cửa sổ seq"}
+      - {name: RFC2544, bits: 20, reset: 1, desc: "Có tính năng RFC 2544"}
+      - {name: MODE_SWITCH, bits: 21, desc: "Có đổi mode 1G/10G (theo bản)"}
+      - {name: DW, bits: "29:24", reset_expr: DW, desc: "Độ rộng datapath (8 hoặc 32)"}
+  - {name: TB_FREQ_HZ, doc: TB_FREQ_HZ, offset: 0x0010, access: RO, reset_expr: TB_FREQ_HZ, desc: "Tần số danh định tb_clk (Hz)"}
+  - name: VARIANT
+    doc: VARIANT
+    offset: 0x0014
+    access: RO
+    desc: "Bản sản phẩm"
+    fields:
+      - {name: VARIANT, bits: "7:0", reset_expr: VARIANT, desc: "1 = bản 10G (PG292), 2 = bản 40G (PG211)"}
+  - {name: TB_NOW, doc: TB_NOW_LO/HI, offset: 0x0018, width: 64, access: RO, desc: "Timebase hiện tại; đọc _LO chốt _HI"}
+  - name: TRIAL_CTRL
+    doc: TRIAL_CTRL
+    offset: 0x0020
+    access: WO
+    desc: "Điều khiển trial"
+    fields:
+      - {name: START, bits: 0}
+      - {name: STOP, bits: 1}
+      - {name: LEARN, bits: 2}
+      - {name: P1_TX, bits: 8, desc: "p1 phát"}
+      - {name: P2_TX, bits: 9, desc: "p2 phát"}
+  - name: TRIAL_STATUS
+    doc: TRIAL_STATUS
+    offset: 0x0024
+    access: RO
+    desc: "Trạng thái trial (qua CDC, xem 04 §1 lưu ý phần mềm)"
+    fields:
+      - {name: BUSY, bits: 0}
+      - {name: DONE, bits: 1}
+      - {name: ABORTED, bits: 2}
+      - {name: LEARN_MODE, bits: 3}
+      - {name: REJECTED, bits: 4, desc: "START bị từ chối do cấu hình sai"}
+  - name: TRIAL_ID
+    doc: TRIAL_ID
+    offset: 0x0028
+    access: RW
+    desc: "trial_id cho trial kế tiếp (ghi 0 bị bỏ qua)"
+    fields:
+      - {name: TRIAL_ID, bits: "7:0", reset: 1}
+  - {name: TRIAL_DURATION, doc: TRIAL_DURATION_LO/HI, offset: 0x0030, width: 64, access: RW, reset: 0, desc: "Độ dài trial (tick tb_clk)"}
+  - {name: TRIAL_LEAD, doc: TRIAL_LEAD, offset: 0x0038, access: RW, reset_expr: "(TB_FREQ_HZ + 999999) // 1000000", desc: "Từ START tới start_tb (tick), mặc định ≥ 1 µs"}
+  - {name: TRIAL_START_TB, doc: TRIAL_START_TB_LO/HI, offset: 0x0040, width: 64, access: RO, desc: "start_tb của trial gần nhất"}
+  - {name: TRIAL_END_TB, doc: TRIAL_END_TB_LO/HI, offset: 0x0048, width: 64, access: RO, desc: "Timebase lúc mọi generator đã dừng"}
+  - name: IRQ_STATUS
+    doc: IRQ_STATUS
+    offset: 0x0050
+    access: W1C
+    desc: "Trạng thái ngắt"
+    fields:
+      - {name: TRIAL_DONE, bits: 0}
+      - {name: LINK_P1, bits: 1, desc: "link p1 đổi"}
+      - {name: LINK_P2, bits: 2, desc: "link p2 đổi"}
+  - name: IRQ_ENABLE
+    doc: IRQ_ENABLE
+    offset: 0x0054
+    access: RW
+    desc: "Bật ngắt (bit như IRQ_STATUS)"
+    fields:
+      - {name: TRIAL_DONE, bits: 0}
+      - {name: LINK_P1, bits: 1}
+      - {name: LINK_P2, bits: 2}
+  - {name: LEARN_INTERVAL, doc: LEARN_INTERVAL, offset: 0x0058, access: RW, reset_expr: "TB_FREQ_HZ // 1000", desc: "Khoảng giữa hai gói learning (tick)"}
+  - {name: SCRATCH, doc: SCRATCH, offset: 0x0060, access: RW, reset: 0, desc: "Kiểm đọc/ghi"}
+  - {name: TRIAL_PHASE2, doc: TRIAL_PHASE2_LO/HI, offset: 0x0068, width: 64, access: RW, reset: 0, desc: "Tick từ start_tb tới lúc chuyển sang RATE2_INC; 0 = tắt"}
+
+port:
+  instances:
+    p1: 0x1000
+    p2: 0x2000
+  size: 0x1000
+  registers:
+    # --- 04 §2: cấu hình (chỉ ghi khi TRIAL_STATUS.BUSY = 0) ---
+    - name: PORT_CTRL
+      doc: PORT_CTRL
+      offset: 0x000
+      access: RW
+      desc: "Điều khiển cổng"
+      fields:
+        - {name: ENABLE, bits: 0, reset: 0}
+        - {name: IP_VER, bits: 1, reset: 0, desc: "0 = IPv4, 1 = IPv6"}
+        - {name: UDP_CSUM_V4, bits: 2, reset: 1}
+        - {name: DP_RESET, bits: 3, reset: 0, desc: "Giữ datapath cổng ở reset (đổi mode)"}
+        - {name: RSVD_LOOPBACK, bits: "6:4", reset: 0, desc: "Dự trữ"}
+    - name: PORT_STATUS
+      doc: PORT_STATUS
+      offset: 0x004
+      access: RO+W1C
+      desc: "Trạng thái cổng"
+      fields:
+        - {name: LINK_UP, bits: 0}
+        - {name: BLOCK_LOCK, bits: 1}
+        - {name: CFG_ERR, bits: 2, access: W1C}
+        - {name: GEN_ACTIVE, bits: 3}
+        - {name: MOD_PRESENT, bits: 4}
+        - {name: MOD_LOS, bits: 5}
+        - {name: MOD_INFO_VALID, bits: "7:6", desc: "0 = board không nối chân module, 1 = có"}
+    - name: IP_SIZE
+      doc: IP_SIZE
+      offset: 0x008
+      access: RW
+      desc: "Kích thước gói IP 46…1600 (ngoài khoảng → CFG_ERR)"
+      fields:
+        - {name: IP_SIZE, bits: "10:0", reset: 64}
+    - {name: RATE_INC_FRAC, doc: RATE_INC_FRAC, offset: 0x00C, access: RW, reset: 0, desc: "Phần lẻ 32 bit của inc (UQ8.32)"}
+    - name: RATE_INC_INT
+      doc: RATE_INC_INT
+      offset: 0x010
+      access: RW
+      desc: "Phần nguyên của inc"
+      fields:
+        - {name: RATE_INC_INT, bits: "7:0", reset: 0}
+    - name: UDP_PORTS
+      doc: UDP_PORTS
+      offset: 0x014
+      access: RW
+      desc: "Cổng UDP"
+      fields:
+        - {name: DST_PORT, bits: "15:0", reset: 50000, desc: "test_port"}
+        - {name: SRC_PORT, bits: "31:16", reset: 50001}
+    - name: PORT_SPEED_REQ
+      doc: PORT_SPEED_REQ
+      offset: 0x018
+      access: RW
+      desc: "Mode yêu cầu: 0 = 1G, 1 = 10G, 2 = 40G"
+      fields:
+        - {name: SPEED_REQ, bits: "1:0", reset_expr: "1 if VARIANT == 1 else 2"}
+    - name: PORT_SPEED_ACT
+      doc: PORT_SPEED_ACT
+      offset: 0x01C
+      access: RO
+      desc: "Mode thực tế và số lần đổi mode"
+      fields:
+        - {name: SPEED_ACT, bits: "1:0"}
+        - {name: CHANGE_COUNT, bits: "31:16"}
+    - {name: DST_MAC, doc: DST_MAC_LO/HI, offset: 0x020, width: 64, access: RW, reset: 0, desc: "MAC next-hop 48 bit (byte cuối ở bit [7:0] của _LO)"}
+    - {name: SRC_MAC, doc: SRC_MAC_LO/HI, offset: 0x028, width: 64, access: RW, reset: 0, desc: "MAC cổng; cũng dùng cho bộ lọc RX"}
+    - {name: IPV4_SRC, doc: IPV4_SRC, offset: 0x030, access: RW, reset: 0, desc: "IPv4 cổng; cũng là IP đích classifier kiểm"}
+    - {name: IPV4_DST, doc: IPV4_DST, offset: 0x034, access: RW, reset: 0, desc: "IPv4 đầu bên kia"}
+    - name: IPV4_HDR_CSUM
+      doc: IPV4_HDR_CSUM
+      offset: 0x038
+      access: RW
+      desc: "Checksum header IPv4 cho IP_SIZE hiện tại (phần mềm tính)"
+      fields:
+        - {name: CSUM, bits: "15:0", reset: 0}
+    - name: TOS_TTL
+      doc: TOS_TTL
+      offset: 0x03C
+      access: RW
+      desc: "DSCP/ECN hoặc Traffic Class; TTL hoặc Hop limit"
+      fields:
+        - {name: TTL, bits: "7:0", reset: 64}
+        - {name: TOS, bits: "15:8", reset: 0}
+    - {name: IPV6_SRC, doc: IPV6_SRC0..3, offset: 0x040, count: 4, stride: 4, access: RW, reset: 0, desc: "IPv6 cổng (word 0 = 32 bit cao nhất)"}
+    - {name: IPV6_DST, doc: IPV6_DST0..3, offset: 0x050, count: 4, stride: 4, access: RW, reset: 0, desc: "IPv6 đầu bên kia"}
+    - {name: MCAST_MAC, doc: "MCAST_MAC_LO/HI[0..3]", offset: 0x060, width: 64, count: 4, stride: 8, access: RW, reset: 0, desc: "4 MAC multicast được chấp nhận"}
+    - name: MCAST_EN
+      doc: MCAST_EN
+      offset: 0x080
+      access: RW
+      desc: "Bật từng MAC multicast"
+      fields:
+        - {name: EN, bits: "3:0", reset: 0}
+    - name: CLS_TO_LINUX
+      doc: CLS_TO_LINUX
+      offset: 0x084
+      access: RW
+      desc: "Mask đưa loại gói lên Linux (mặc định bỏ)"
+      fields:
+        - {name: MAC_MISMATCH, bits: 0, reset: 0}
+        - {name: FRAG, bits: 1, reset: 0}
+        - {name: IP_OPT, bits: 2, reset: 0}
+        - {name: WRONG_PORT, bits: 3, reset: 0}
+        - {name: BAD_MAGIC, bits: 4, reset: 0}
+        - {name: OTHER, bits: 5, reset: 0}
+    - {name: LINE_RATE_MBPS, doc: LINE_RATE_MBPS, offset: 0x088, access: RO, desc: "Tốc độ dây danh định ở mode hiện tại"}
+    - {name: PORT_CLK_HZ, doc: PORT_CLK_HZ, offset: 0x08C, access: RO, desc: "Tần số danh định txk_clk ở mode hiện tại"}
+    - {name: HIST_OFFSET, doc: HIST_OFFSET, offset: 0x090, access: RW, reset: 0, desc: "Latency (tick) ứng với mép trái bin 1"}
+    - name: HIST_SHIFT
+      doc: HIST_SHIFT
+      offset: 0x094
+      access: RW
+      desc: "Bề rộng bin = 2^shift tick"
+      fields:
+        - {name: SHIFT, bits: "4:0", reset: 0}
+    - {name: TX_CLK_MEAS_HZ, doc: TX_CLK_MEAS_HZ, offset: 0x098, access: RO, desc: "Tần số txk_clk đo được (0 = không có clock)"}
+    - {name: RX_CLK_MEAS_HZ, doc: RX_CLK_MEAS_HZ, offset: 0x09C, access: RO, desc: "Tần số rxk_clk đo được"}
+    - name: INJ_CTRL
+      doc: INJ_CTRL
+      offset: 0x0A0
+      access: RW
+      desc: "Bộ chèn lỗi (chỉ selftest)"
+      fields:
+        - {name: DROP, bits: 0, reset: 0}
+        - {name: DUP, bits: 1, reset: 0}
+        - {name: REORDER, bits: 2, reset: 0}
+        - {name: CORRUPT, bits: 3, reset: 0}
+        - {name: INJ_EN, bits: 31, reset: 0}
+    - {name: INJ_DROP_N, doc: INJ_DROP_N, offset: 0x0A4, access: RW, reset: 0, desc: "Bỏ 1 gói mỗi N (0 = tắt)"}
+    - {name: INJ_DUP_N, doc: INJ_DUP_N, offset: 0x0A8, access: RW, reset: 0, desc: "Nhân đôi 1 gói mỗi N"}
+    - {name: INJ_REORDER_N, doc: INJ_REORDER_N, offset: 0x0AC, access: RW, reset: 0, desc: "Đảo 1 cặp mỗi N"}
+    - {name: INJ_CORRUPT_N, doc: INJ_CORRUPT_N, offset: 0x0B0, access: RW, reset: 0, desc: "Lật 1 bit payload mỗi N"}
+    - {name: PKT_LIMIT, doc: PKT_LIMIT_LO/HI, offset: 0x0B4, width: 64, access: RW, reset: 0, desc: "Số seq tối đa của trial (0 = không giới hạn)"}
+    - {name: RATE2_INC_FRAC, doc: RATE2_INC_FRAC, offset: 0x0BC, access: RW, reset: 0, desc: "inc pha 2, phần lẻ"}
+    - name: RATE2_INC_INT
+      doc: RATE2_INC_INT
+      offset: 0x0C0
+      access: RW
+      desc: "inc pha 2, phần nguyên"
+      fields:
+        - {name: RATE2_INC_INT, bits: "7:0", reset: 0}
+    - {name: BURST_N, doc: BURST_N, offset: 0x0C4, access: RW, reset: 0, desc: "Số khung mỗi chùm (0 = tắt)"}
+    - {name: BURST_PERIOD, doc: BURST_PERIOD, offset: 0x0C8, access: RW, reset: 0, desc: "Chu kỳ chùm (tick) tính từ start_tb"}
+    - {name: BCAST_N, doc: BCAST_N, offset: 0x0CC, access: RW, reset: 0, desc: "Chèn 1 khung broadcast sau mỗi N gói test (0 = tắt)"}
+    - {name: SEQ_START, doc: SEQ_START, offset: 0x0D0, access: RW, reset: 0, desc: "Seq của gói đầu mỗi trial"}
+
+    # --- 04 §3.4: snapshot ---
+    - name: SNAP_CTRL
+      doc: SNAP_CTRL
+      offset: 0x100
+      access: WO
+      desc: "Chốt bộ đếm vào shadow / xóa bộ đếm"
+      fields:
+        - {name: SNAPSHOT, bits: 0}
+        - {name: CLEAR, bits: 1}
+    - name: SNAP_STATUS
+      doc: SNAP_STATUS
+      offset: 0x104
+      access: RO
+      desc: "Trạng thái snapshot"
+      fields:
+        - {name: SNAP_DONE, bits: 0}
+        - {name: CLEAR_DONE, bits: 1}
+        - {name: SNAP_COUNT, bits: "31:16"}
+
+    # --- 04 §3.1: bộ đếm TX (64 bit, đọc từ shadow) ---
+    - {name: TX_PKTS, doc: tx_pkts, offset: 0x200, width: 64, access: RO, counter: true, desc: "Số seq duy nhất đã sinh trong trial"}
+    - {name: TX_FIRST_TB, doc: tx_first_tb, offset: 0x208, width: 64, access: RO, counter: true, desc: "Timebase SOP gói đầu"}
+    - {name: TX_LAST_TB, doc: tx_last_tb, offset: 0x210, width: 64, access: RO, counter: true, desc: "Timebase SOP gói cuối"}
+    - {name: LEARN_TX, doc: learn_tx, offset: 0x218, width: 64, access: RO, counter: true, desc: "Gói learning đã phát"}
+    - {name: SLOW_TX_PKTS, doc: slow_tx_pkts, offset: 0x220, width: 64, access: RO, counter: true, desc: "Gói slow path đã phát"}
+    - {name: SLOW_TX_BYTES, doc: slow_tx_bytes, offset: 0x228, width: 64, access: RO, counter: true, desc: "Byte AXIS slow path đã phát"}
+    - {name: INJ_DROP, doc: inj_drop, offset: 0x230, width: 64, access: RO, counter: true}
+    - {name: INJ_DUP, doc: inj_dup, offset: 0x238, width: 64, access: RO, counter: true}
+    - {name: INJ_REORDER, doc: inj_reorder, offset: 0x240, width: 64, access: RO, counter: true}
+    - {name: INJ_CORRUPT, doc: inj_corrupt, offset: 0x248, width: 64, access: RO, counter: true}
+    - {name: BCAST_TX, doc: bcast_tx, offset: 0x250, width: 64, access: RO, counter: true, desc: "Khung broadcast đã phát"}
+    - {name: PHASE2_TB, doc: phase2_tb, offset: 0x258, width: 64, access: RO, counter: true, desc: "Timebase lúc chuyển sang pha 2 (0 nếu không)"}
+
+    # --- 04 §3.2: bộ đếm RX phân loại ---
+    - {name: RX_TOTAL, doc: rx_total, offset: 0x300, width: 64, access: RO, counter: true, desc: "Mọi khung từ MAC"}
+    - {name: RX_ERR, doc: rx_err, offset: 0x308, width: 64, access: RO, counter: true}
+    - {name: PAUSE_RX, doc: pause_rx, offset: 0x310, width: 64, access: RO, counter: true}
+    - {name: CLS_CTRL, doc: cls_ctrl, offset: 0x318, width: 64, access: RO, counter: true}
+    - {name: CLS_MAC_MISMATCH, doc: cls_mac_mismatch, offset: 0x320, width: 64, access: RO, counter: true}
+    - {name: CLS_FRAG, doc: cls_frag, offset: 0x328, width: 64, access: RO, counter: true}
+    - {name: CLS_IP_OPT, doc: cls_ip_opt, offset: 0x330, width: 64, access: RO, counter: true}
+    - {name: CLS_WRONG_PORT, doc: cls_wrong_port, offset: 0x338, width: 64, access: RO, counter: true}
+    - {name: CLS_BAD_MAGIC, doc: cls_bad_magic, offset: 0x340, width: 64, access: RO, counter: true}
+    - {name: CLS_OTHER, doc: cls_other, offset: 0x348, width: 64, access: RO, counter: true}
+    - {name: CLS_TEST, doc: cls_test, offset: 0x350, width: 64, access: RO, counter: true}
+    - {name: SLOW_RX_PKTS, doc: slow_rx_pkts, offset: 0x358, width: 64, access: RO, counter: true}
+    - {name: SLOW_RX_OVERFLOW, doc: slow_rx_overflow, offset: 0x360, width: 64, access: RO, counter: true}
+
+    # --- 04 §3.3: bộ đếm RX checker ---
+    - {name: RX_PKTS, doc: rx_pkts, offset: 0x400, width: 64, access: RO, counter: true, desc: "Gói test đúng trial_id, không learning, không broadcast"}
+    - {name: RX_BYTES, doc: rx_bytes, offset: 0x408, width: 64, access: RO, counter: true, desc: "Byte IP của các gói trên"}
+    - {name: STALE, doc: stale, offset: 0x410, width: 64, access: RO, counter: true, desc: "Sai trial_id"}
+    - {name: LEARN_RX, doc: learn_rx, offset: 0x418, width: 64, access: RO, counter: true, desc: "Gói learning"}
+    - {name: PAYLOAD_ERR, doc: payload_err, offset: 0x420, width: 64, access: RO, counter: true, desc: "Payload hoặc độ dài sai"}
+    - {name: GAP, doc: gap, offset: 0x428, width: 64, access: RO, counter: true, desc: "Tổng khoảng hở seq"}
+    - {name: LATE, doc: late, offset: 0x430, width: 64, access: RO, counter: true}
+    - {name: LATE_OLD, doc: late_old, offset: 0x438, width: 64, access: RO, counter: true}
+    - {name: DUP, doc: dup, offset: 0x440, width: 64, access: RO, counter: true}
+    - {name: LAT_COUNT, doc: lat_count, offset: 0x448, width: 64, access: RO, counter: true, desc: "= rx_good"}
+    - {name: LAT_SUM, doc: lat_sum, offset: 0x450, width: 64, access: RO, counter: true, desc: "tick"}
+    - name: LAT_MIN_MAX
+      doc: lat_min_max
+      offset: 0x458
+      width: 64
+      access: RO
+      counter: true
+      desc: "[31:0] min, [63:32] max (tick, bão hòa 2^32−1)"
+      fields:
+        - {name: MIN, bits: "31:0"}
+        - {name: MAX, bits: "63:32"}
+    - {name: JIT_COUNT, doc: jit_count, offset: 0x460, width: 64, access: RO, counter: true}
+    - {name: JIT_SUM, doc: jit_sum, offset: 0x468, width: 64, access: RO, counter: true, desc: "tick"}
+    - name: JIT_MAX
+      doc: jit_max
+      offset: 0x470
+      width: 64
+      access: RO
+      counter: true
+      desc: "[31:0] jitter lớn nhất (tick)"
+      fields:
+        - {name: MAX, bits: "31:0"}
+    - {name: RX_FIRST_TB, doc: rx_first_tb, offset: 0x478, width: 64, access: RO, counter: true}
+    - {name: RX_LAST_TB, doc: rx_last_tb, offset: 0x480, width: 64, access: RO, counter: true}
+    - {name: BCAST_RX, doc: bcast_rx, offset: 0x488, width: 64, access: RO, counter: true}
+    - {name: GAP_EVENTS, doc: gap_events, offset: 0x490, width: 64, access: RO, counter: true, desc: "Số lần seq nhảy"}
+    - {name: LOSS_LAST_TS, doc: loss_last_ts, offset: 0x498, width: 64, access: RO, counter: true, desc: "tx_ts của gói nhận ngay sau lần nhảy seq gần nhất"}
+    - {name: IAT_MAX, doc: iat_max, offset: 0x4A0, width: 64, access: RO, counter: true, desc: "Khoảng lớn nhất (tick) giữa SOP hai gói rx_pkts liên tiếp"}
+    - {name: IAT_MAX_END_TB, doc: iat_max_end_tb, offset: 0x4A8, width: 64, access: RO, counter: true, desc: "SOP của gói kết thúc khoảng iat_max"}
+    - {name: HIST, doc: "HIST[0..63]", offset: 0x500, width: 64, count: 64, stride: 8, access: RO, counter: true, desc: "Bin 0 underflow, 1…62, 63 overflow"}
