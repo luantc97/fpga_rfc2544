@@ -177,3 +177,40 @@ class BrokenTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SvRwTest(unittest.TestCase):
+    """Package tp_regs_rw_pkg (A4): dịch reset_expr sang SV, mặt nạ bit ghi được, mọi word RW có ghi/đọc."""
+
+    def test_sv_expr(self):
+        self.assertEqual(G.sv_expr("(TB_FREQ_HZ + 999999) // 1000000"), "((TB_FREQ_HZ + 999999) / 1000000)")
+        self.assertEqual(G.sv_expr("1 if VARIANT == 1 else 2"), "((VARIANT == 1) ? 1 : 2)")
+        self.assertEqual(G.sv_expr("DW % 4 - 1"), "((DW % 4) - 1)")
+        with self.assertRaises(G.SpecError):
+            G.sv_expr("f(1)")
+
+    def test_rw_mask(self):
+        m = G.load()
+        self.assertEqual(G._rw_mask(reg(m, "IP_SIZE")), 0x7FF)
+        self.assertEqual(G._rw_mask(reg(m, "SCRATCH")), 0xFFFFFFFF)
+        self.assertEqual(G._rw_mask(reg(m, "DST_MAC")), (1 << 64) - 1)
+
+    def test_every_rw_word_decoded(self):
+        m = G.load()
+        sv = G.gen_sv_rw(m)
+        gpart, ppart = sv.split("Thanh ghi RW mỗi cổng")
+        for r in m.all_regs():
+            part = gpart if r.scope == "global" else ppart
+            for _, off in r.words():
+                hit = f"16'h{off:04X}: begin c." in part
+                self.assertEqual(hit, r.access == "RW", f"{r.name} @0x{off:04X}")
+        self.assertIn("c.port_speed_req = (32'(((VARIANT == 1) ? 1 : 2)) << 0);", sv)
+        self.assertIn("c.trial_id = (32'(1) << 0);", sv)
+        self.assertIn("logic [3:0][31:0] ipv6_src;", sv)
+
+    def test_sv_rw_verilator_lint(self):
+        if shutil.which("verilator") is None:
+            self.skipTest("không có verilator")
+        p = G.ROOT / G.OUT_SV_RW
+        r = subprocess.run(["verilator", "--lint-only", "-Wall", str(p)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)

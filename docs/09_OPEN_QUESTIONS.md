@@ -109,3 +109,73 @@ và 3 đổi chỗ). Mô hình và vector đã cập nhật.
 triển/CI, không vào sản phẩm.
 Đề xuất: đồng ý.
 **→ ĐÃ TRẢ LỜI 04/12/2026:** Chủ dự án đồng ý (ADR-014 ACCEPTED).
+
+## 6. Câu hỏi phát sinh khi làm M2 — A4 (RTL tích hợp)
+
+Số Q/R dưới đây có thể trùng với mục do agent khác thêm song song; A0 đánh lại số khi ghép.
+
+**Q-20 — Tín hiệu bên cạnh của C3 (`02` §8.3) thuộc miền clock nào?** · A4 nêu, A0 xác nhận · không chặn
+§8.3 không nói `link_up`, `block_lock`, `speed_act`, `stat_rx_pause` (adapter → lõi) và `speed_req`, `dp_reset`,
+`pma_loopback` (lõi → adapter) ở miền nào; mỗi IP đưa ra ở miền khác nhau.
+Đề xuất (đã ghi ở đầu `hw/rtl/core/tp_mac_if.sv`, `tp_mac_model` làm theo): lõi coi mọi tín hiệu adapter → lõi là bất
+đồng bộ, tự đồng bộ 2 tầng; tín hiệu lõi → adapter là mức tĩnh, adapter tự đồng bộ. `stat_rx_pause` là xung nên nếu
+sau này dùng (Q-18 của A3) adapter phải kéo dài hoặc đổi thành bộ đếm. Là làm rõ, không đổi tín hiệu.
+
+**Q-21 — Lõi được rút `tx_tvalid` ở SOP trước handshake không? (trả lời Q-18 của A2)** · A4 nêu, A0 xác nhận · trước M3
+Generator hạ `tvalid` khi trial dừng đúng lúc MAC giữ `tready` = 0 ở beat SOP. C3 §8.1 ghi "từ SOP tới `tlast` giữ
+liên tục 1"; A4 hiểu "SOP" là chu kỳ handshake beat đầu, nên trước handshake chưa có khung nào bắt đầu.
+- `tp_mac_model`: chấp nhận, đếm `sop_withdraw` (không phải lỗi; `STRICT_AXIS = 1` để coi là lỗi).
+- Adapter thật: MAC Xilinx lấy dữ liệu khi `tvalid && tready`, nên beat chưa handshake không vào MAC. Chưa đối chiếu
+  được với PG292/PG211 bản chủ dự án dùng (không có tài liệu, không có Vivado); A4 ghi kết luận vào adapter khi viết, và
+  nếu IP nào không chịu được thì adapter giữ beat SOP lại (một thanh ghi chờ, không làm lệch `tx_ts` vì handshake SOP
+  của generator vẫn là chu kỳ MAC nhận).
+Đề xuất: phương án (a) của A2 (giữ như hiện tại, khớp mô hình); ghi câu "tính từ handshake SOP" vào `02` §8.1 khi A0
+ghép (làm rõ, không đổi tín hiệu).
+
+**Q-22 — Quy tắc từ chối START và khóa cấu hình chưa ghi đủ trong `05` §3** · A4 nêu, A0 xác nhận · không chặn
+`tp_regs` đang làm như sau (mọi điểm đều kiểm bằng `hw/tb/int/tb_regs.sv`):
+- START bị từ chối (`START_STATUS = REJECTED`, trial không chạy) khi: mặt nạ cổng = 0; IPv6 với `IP_SIZE` < 64; một cổng
+  trong mặt nạ đang `DP_RESET`; `TRIAL_LEAD` < `MIN_LEAD_TICKS` (mặc định ⌈1 µs⌉ theo tần số timebase, để generator kịp
+  nạp cấu hình, khớp yêu cầu ~100 chu kỳ txk của A2); cấu hình không tới được miền cổng trong `CFG_TIMEOUT_AXIL_CYCLES`
+  (2048, ví dụ cổng mất clock).
+- Từ START tới khi trial xong, mọi ghi vào thanh ghi cấu hình cổng (kể cả `DP_RESET`) bị bỏ và bật `CFG_ERR`; ghi
+  `IP_SIZE` ngoài 46..1600 cũng bật `CFG_ERR`. `TRIAL_ID = 0` bị bỏ qua (0 dành cho learning).
+- STOP khi START còn đang chờ cấu hình: hủy luôn, trial không chạy.
+- `PORT_CTRL.ENABLE`: hiện chưa có tác dụng gì ngoài mặt nạ cổng của START; A4 giữ nguyên giá trị đọc/ghi.
+Đề xuất: A0 ghi các quy tắc này vào `05` §3 (làm rõ hành vi, không đổi bản đồ thanh ghi).
+
+**Q-23 — Mô hình và MAC khác nhau một tick khi bắt đầu giữ nhịp** · A4 nêu, A1 xác nhận · không chặn
+`model.tx.run_tx` khởi tạo `mac_credit = wire` ở đầu trial; `tp_mac_model` (và MAC thật) rảnh lâu trước đó nên có thêm
+một chu kỳ tín dụng. Ở 100 % tốc độ dây, RTL phát khung thứ 2 trở đi sớm hơn mô hình 1 tick; với trial dừng theo
+`DURATION` có thể phát thêm đúng một khung ở cuối (gặp ở DW = 32: 942 so với 941). Mọi byte, thứ tự, bộ đếm RX và
+histogram vẫn trùng tuyệt đối. Cosim `hw/tb/top/run_top.py` hiện ghi điểm này là INFO.
+Đề xuất: A1 đổi khởi tạo thành `mac_credit = wire + inc` (MAC rảnh) để mô hình khớp từng tick; khi đó cosim bật lại so
+`tx_ts` tuyệt đối.
+
+**Q-24 — Thêm bit báo generator thiếu dữ liệu (GEN_UNDERRUN)?** · A2 đề xuất, A4 ủng hộ · cần ADR, chủ dự án duyệt
+A2 (`hw/tb/tx/README.md`) đề xuất một cờ báo khi generator không kịp cấp beat cho MAC giữa khung. Trong cosim chưa lần
+nào xảy ra (`UNDERRUN 0` cả DW = 8 và 32), nhưng trên board đây là dấu hiệu duy nhất cho thấy số đo tốc độ sai.
+Đề xuất: `PORT_STATUS` bit 8 `GEN_UNDERRUN`, W1C, dính tới khi xóa; A4 đã nối sẵn tín hiệu tới `tp_port` (chưa ra thanh
+ghi). Là đổi hợp đồng C2 nên phải có ADR và chờ chủ dự án duyệt.
+
+**Q-25 — Kết quả tra PG292 cho Q-01, Q-02 (đổi mode 1G/10G)** · A4 tra, A5 + chủ dự án xác nhận · trước M3
+Đã đọc PG292 3.0 trên docs.amd.com (không có Vivado để thử):
+- Lõi có tùy chọn "Runtime Switch: 1G/10G" (mặc định). Clock AXIS: `tx_clk_out`/`rx_clk_out` = 156,25 MHz ở 10G 64 bit,
+  125 MHz ở 1G. `stat_rx_block_lock` không hợp lệ ở 1G (adapter dùng `stat_rx_status`).
+- Chưa thấy cách điều khiển đổi mode trong tài liệu lõi; example design có GPIO `mode_change`, `core_speed`
+  (01 = 1G, 10 = 10G) và có thanh ghi `STAT_CORE_SPEED_REG` (0x0180). Adapter `tp_mac_pg292` chỉ chuyển mã
+  (`ip_core_speed`, `ip_core_speed_req`); việc đổi thật nằm ở `macdrv/pg292` (A5).
+- Ở 1G giao diện có còn 64 bit không: chưa thấy (64 bit × 125 MHz = 8 Gb/s, nên nếu còn 64 bit thì IP phải điều nhịp
+  bằng `tready`). Lõi không phụ thuộc vì luôn theo `tready` và đo `PORT_CLK_HZ`.
+- Không thấy điều khiển đệm khung ngắn → adapter tự đệm lên 60 B. IP phải đặt `ctl_tx_fcs_ins_enable = 1`,
+  `ctl_rx_delete_fcs = 1`.
+Cần: chủ dự án tạo IP trong Vivado bản đang dùng, gửi template instantiation (file `.veo`) để A4 khớp tên cổng.
+
+**Q-26 — Kết quả tra PG211 cho Q-03 (40G)** · A4 tra, chủ dự án xác nhận · trước M5
+- PG211 mặc định dùng AXIS 128 bit xếp chồng (hai khung chung beat). Có tùy chọn "AXIS 256 bit thường cho 40G"
+  (`tdata[255:0]`, `tkeep[31:0]`, `tlast`, `tuser`), PG211 khuyên dùng cho speed grade -1. **Đề xuất chọn tùy chọn
+  256 bit**: khớp thẳng C3, adapter `tp_mac_pg211` viết theo cách này. Nếu không dùng được thì phải viết bộ chuyển
+  xếp chồng → C3 (thêm việc, R-01).
+- Tần số clock AXIS ở 40G 256 bit chưa chắc (bảng trễ PG211 v3.0 ghi 312,5 MHz; 256 bit × 156,25 MHz đã đủ 40 Gb/s).
+  Lõi không giả định, nhưng OOC timing (R-01) phải chạy ở tần số thật. Cần template `.veo` và tần số từ Vivado.
+- `tready` có thể xuống bất kỳ lúc nào và phải dừng ngay: thanh ghi trong adapter giữ đúng quy tắc AXIS.
