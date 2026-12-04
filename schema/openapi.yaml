@@ -1,0 +1,1218 @@
+# Hợp đồng C4 — REST API + WebSocket của tputd (docs/06_RESULT_API.md §4–5, §7).
+# Chủ sở hữu: A7. Nguồn thật là tài liệu 06; file này phải khớp nó (test sw/internal/api/openapi_test.go đối chiếu với
+# các route mà server đăng ký). Các mục ghi "bổ sung (Q-17)" là phần v1.1 theo ADR-015 (đã duyệt 04/12/2026).
+openapi: 3.1.0
+info:
+  title: tputd API
+  version: "1.1"
+  description: |
+    API điều khiển duy nhất của máy đo RFC 2544 (REQ-081). Web và tputctl là client.
+    Xác thực: cookie phiên `tput_session` (sau POST /auth/login) hoặc `Authorization: Bearer <token>`.
+    Qua socket Unix chỉ root trên thiết bị: không cần xác thực, quyền admin.
+    Yêu cầu thay đổi trạng thái bằng cookie phải có header `X-Requested-With` (SEC-05).
+    Vai trò: viewer ⊂ operator ⊂ admin. Ghi chú `x-role` ở mỗi thao tác là vai trò tối thiểu.
+servers:
+  - url: /api/v1
+security:
+  - cookie: []
+  - bearer: []
+tags:
+  - name: auth
+  - name: status
+  - name: ports
+  - name: configs
+  - name: tests
+  - name: maintenance
+  - name: events
+  - name: admin
+  - name: debug
+paths:
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: Đăng nhập, trả cookie phiên (SEC-02, SEC-05, SEC-06)
+      security: []
+      x-role: none
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, password]
+              properties:
+                name: { type: string }
+                password: { type: string }
+      responses:
+        "200":
+          description: Đăng nhập được. `must_change_password` = true thì mọi endpoint khác (trừ /auth/*) trả 403 password_change_required.
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+              description: "tput_session=…; Path=/; HttpOnly; Secure; SameSite=Strict"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429":
+          description: Bị khóa 5 phút sau 5 lần sai liên tiếp từ một địa chỉ (mã `locked`, bổ sung Q-17)
+          headers:
+            Retry-After: { schema: { type: integer } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: Đăng xuất
+      x-role: viewer
+      responses:
+        "204": { description: Đã đăng xuất }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /auth/password:
+    put:
+      tags: [auth]
+      summary: Đổi mật khẩu của chính mình (chỉ phiên đăng nhập); đăng xuất các phiên khác
+      x-role: viewer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [old_password, new_password]
+              properties:
+                old_password: { type: string }
+                new_password: { type: string, minLength: 8 }
+      responses:
+        "200":
+          description: Đã đổi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /auth/me:
+    get:
+      tags: [auth]
+      summary: Người đang gọi (bổ sung Q-17)
+      x-role: viewer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /status:
+    get:
+      tags: [status]
+      summary: Phiên bản, bản, link, mode, bài đo hiện tại, cảnh báo
+      x-role: viewer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Status" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /ports:
+    get:
+      tags: [ports]
+      summary: Cấu hình và trạng thái 2 cổng
+      x-role: viewer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ports]
+                properties:
+                  ports:
+                    type: array
+                    items: { $ref: "#/components/schemas/Port" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /ports/{p}:
+    put:
+      tags: [ports]
+      summary: Đặt MAC, IPv4/IPv6, gateway (trường vắng = giữ nguyên)
+      x-role: operator
+      parameters: [{ $ref: "#/components/parameters/Port" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PortConfig" }
+      responses:
+        "200":
+          description: Cổng sau khi đặt
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Port" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /ports/{p}/speed:
+    put:
+      tags: [ports]
+      summary: Đổi mode cổng (bản 10G auto|10g|1g); 409 busy khi đang đo
+      x-role: operator
+      parameters: [{ $ref: "#/components/parameters/Port" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [speed]
+              properties:
+                speed: { type: string, enum: [auto, 10g, 1g, 40g] }
+      responses:
+        "200":
+          description: Cổng sau khi đổi
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Port" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /ports/{p}/resolve:
+    post:
+      tags: [ports]
+      summary: Resolve MAC next-hop (ARP/NDP từ netns của cổng)
+      x-role: operator
+      parameters: [{ $ref: "#/components/parameters/Port" }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IPVersionReq" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ResolveResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /ports/{p}/apply:
+    post:
+      tags: [ports]
+      summary: Ghi MAC next-hop xuống phần cứng (từ resolve gần nhất hoặc `mac`)
+      x-role: operator
+      parameters: [{ $ref: "#/components/parameters/Port" }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/IPVersionReq" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApplyResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /ports/{p}/ping:
+    post:
+      tags: [ports]
+      summary: Ping từ netns của cổng
+      x-role: operator
+      parameters: [{ $ref: "#/components/parameters/Port" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [addr]
+              properties:
+                addr: { type: string }
+                count: { type: integer, minimum: 1, maximum: 100, default: 3 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PingResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /ports/{p}/neighbors:
+    get:
+      tags: [ports]
+      summary: Bảng neighbor của netns
+      x-role: viewer
+      parameters: [{ $ref: "#/components/parameters/Port" }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [neighbors]
+                properties:
+                  neighbors:
+                    type: array
+                    items:
+                      type: object
+                      required: [ip, mac, state]
+                      properties:
+                        ip: { type: string }
+                        mac: { type: string }
+                        state: { type: string }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /ports/{p}/counters:
+    get:
+      tags: [ports]
+      summary: Snapshot bộ đếm ngay (chẩn đoán; hình dạng do daemon quyết định)
+      x-role: viewer
+      parameters: [{ $ref: "#/components/parameters/Port" }]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /configs:
+    get:
+      tags: [configs]
+      summary: Danh sách cấu hình đã lưu và mẫu có sẵn (builtin = true, chỉ đọc)
+      x-role: viewer
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Lọc theo tên (chứa chuỗi, không phân biệt hoa thường)
+          schema: { type: string }
+      responses:
+        "200":
+          description: Mẫu trước (theo id), rồi cấu hình đã lưu (theo tên)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [configs]
+                properties:
+                  configs:
+                    type: array
+                    items: { $ref: "#/components/schemas/ConfigMeta" }
+    post:
+      tags: [configs]
+      summary: Lưu cấu hình mới; kiểm schema + ràng buộc chéo (không kiểm ràng buộc thiết bị)
+      x-role: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, config]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 64 }
+                description: { type: string, maxLength: 1024 }
+                config: { $ref: "https://tput.local/schema/test_config.schema.json" }
+      responses:
+        "201":
+          description: Đã lưu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConfigSaved" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /configs/upload:
+    post:
+      tags: [configs]
+      summary: Tải lên file cấu hình (dạng file đã lưu hoặc cấu hình trần), ≤ 256 KB
+      x-role: operator
+      parameters:
+        - name: on_conflict
+          in: query
+          required: false
+          description: Trùng tên thì 409 conflict, trừ khi rename (thêm " (2)") hoặc overwrite (ghi đè, giữ id)
+          schema: { type: string, enum: [rename, overwrite] }
+        - name: filename
+          in: query
+          required: false
+          description: Tên file khi gửi JSON thô (để lấy tên cho cấu hình trần không có name)
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+          application/json:
+            schema:
+              oneOf:
+                - { $ref: "https://tput.local/schema/saved_config.schema.json" }
+                - { $ref: "https://tput.local/schema/test_config.schema.json" }
+      responses:
+        "201":
+          description: Đã lưu; `warnings` có cảnh báo nếu file tạo trên bản khác
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConfigSaved" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+  /configs/{id}:
+    parameters: [{ $ref: "#/components/parameters/ConfigID" }]
+    get:
+      tags: [configs]
+      summary: Một cấu hình đã lưu, dạng file §4.1 (header X-Config-Builtin cho biết là mẫu)
+      x-role: viewer
+      responses:
+        "200":
+          description: OK
+          headers:
+            X-Config-Builtin: { schema: { type: string, enum: ["true", "false"] } }
+          content:
+            application/json:
+              schema: { $ref: "https://tput.local/schema/saved_config.schema.json" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [configs]
+      summary: Sửa nội dung, tên, mô tả (trường vắng = giữ nguyên); mẫu có sẵn → 403 read_only
+      x-role: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                name: { type: string, minLength: 1, maxLength: 64 }
+                description: { type: string, maxLength: 1024 }
+                config: { $ref: "https://tput.local/schema/test_config.schema.json" }
+      responses:
+        "200":
+          description: Đã sửa
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConfigSaved" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [configs]
+      summary: Xóa; mẫu có sẵn → 403 read_only
+      x-role: operator
+      responses:
+        "204": { description: Đã xóa }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /configs/{id}/download:
+    parameters: [{ $ref: "#/components/parameters/ConfigID" }]
+    get:
+      tags: [configs]
+      summary: Tải về file `<tên>.tput.json`
+      x-role: viewer
+      responses:
+        "200":
+          description: File, `Content-Disposition` attachment (filename và filename* UTF-8)
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "https://tput.local/schema/saved_config.schema.json" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /tests/validate:
+    post:
+      tags: [tests]
+      summary: Kiểm cấu hình đầy đủ (gồm ràng buộc thiết bị), trả mọi lỗi và estimate_s
+      x-role: viewer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "https://tput.local/schema/test_config.schema.json" }
+      responses:
+        "200":
+          description: Luôn 200; xem `valid`
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Validation" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /tests:
+    post:
+      tags: [tests]
+      summary: Bắt đầu bài đo từ cấu hình trong thân hoặc {"config_id"}
+      x-role: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - { $ref: "https://tput.local/schema/test_config.schema.json" }
+                - type: object
+                  additionalProperties: false
+                  required: [config_id]
+                  properties:
+                    config_id: { type: string }
+      responses:
+        "201":
+          description: Đã bắt đầu
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TestInfo" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "500": { $ref: "#/components/responses/HWError" }
+    get:
+      tags: [tests]
+      summary: Danh sách kết quả đã lưu (gồm bài đang chạy), mới nhất trước
+      x-role: viewer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tests]
+                properties:
+                  tests:
+                    type: array
+                    items: { $ref: "#/components/schemas/TestInfo" }
+  /tests/{id}:
+    parameters: [{ $ref: "#/components/parameters/TestID" }]
+    get:
+      tags: [tests]
+      summary: Trạng thái + kết quả tới hiện tại (result.json, C5); id = current là bài đang chạy
+      x-role: viewer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "https://tput.local/schema/result.schema.json" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [tests]
+      summary: Đang chạy thì abort (202), xong thì xóa (204)
+      x-role: operator
+      responses:
+        "202":
+          description: Đang dừng
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  action: { const: aborting }
+        "204": { description: Đã xóa }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /tests/{id}/{file}:
+    parameters:
+      - { $ref: "#/components/parameters/TestID" }
+      - name: file
+        in: path
+        required: true
+        schema: { type: string, enum: [result.json, result.csv, summary.csv] }
+    get:
+      tags: [tests]
+      summary: Tải file kết quả (C5)
+      x-role: viewer
+      responses:
+        "200":
+          description: File
+          headers:
+            Content-Disposition: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "https://tput.local/schema/result.schema.json" }
+            text/csv:
+              schema: { type: string }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /tests/current/operator:
+    post:
+      tags: [tests]
+      summary: Xác nhận của người vận hành cho bài reset (REQ-073)
+      x-role: operator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [ack]
+              properties:
+                ack: { type: string, enum: [reset_done, skip] }
+      responses:
+        "200":
+          description: Đã nhận
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ack: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /calibration:
+    get:
+      tags: [maintenance]
+      summary: Bảng hiệu chuẩn latency hiện tại (hình dạng = khối calibration của result.json)
+      x-role: viewer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+    post:
+      tags: [maintenance]
+      summary: Chạy hiệu chuẩn
+      x-role: operator
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                ip_sizes:
+                  type: array
+                  items: { type: integer }
+      responses:
+        "200":
+          description: Bảng hiệu chuẩn mới
+          content:
+            application/json:
+              schema: { type: object }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /selftest:
+    post:
+      tags: [maintenance]
+      summary: Selftest (loopback PMA + chèn lỗi), từng mục PASS/FAIL
+      x-role: operator
+      responses:
+        "200":
+          description: Kết quả (hình dạng do engine quyết định)
+          content:
+            application/json:
+              schema: { type: object }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /events:
+    get:
+      tags: [events]
+      summary: Sự kiện có seq > since còn trong vòng đệm (≥ 4096), để lấy bù khi mất WebSocket
+      x-role: viewer
+      parameters:
+        - name: since
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [events, last_seq, truncated]
+                properties:
+                  events:
+                    type: array
+                    items: { $ref: "#/components/schemas/Event" }
+                  last_seq: { type: integer }
+                  truncated:
+                    type: boolean
+                    description: true nếu sự kiện sau since đã rơi khỏi vòng đệm; client nên tải lại trạng thái
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /ws:
+    get:
+      tags: [events]
+      summary: WebSocket sự kiện (RFC 6455, bản tin văn bản = Event)
+      description: |
+        Có `since`: gửi trước các sự kiện seq > since còn trong vòng đệm (nếu đã mất, bản tin đầu là
+        `{"seq":0,"type":"resync",...}`), rồi sự kiện mới. Không có `since`: chỉ sự kiện mới.
+        Server ping mỗi 30 s. Client đọc không kịp bị ngắt và lấy bù bằng /events?since hoặc /ws?since.
+        Origin (nếu có) phải cùng host.
+      x-role: viewer
+      parameters:
+        - name: since
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0 }
+      responses:
+        "101": { description: Switching Protocols }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /users:
+    get:
+      tags: [admin]
+      summary: Danh sách tài khoản
+      x-role: admin
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [users]
+                properties:
+                  users:
+                    type: array
+                    items: { $ref: "#/components/schemas/User" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /users/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        schema: { type: string, pattern: "^[a-z0-9._-]{1,32}$" }
+    get:
+      tags: [admin]
+      summary: Một tài khoản
+      x-role: admin
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [admin]
+      summary: Tạo (201) hoặc sửa (200) tài khoản. Mật khẩu do admin đặt luôn phải đổi ở lần đăng nhập đầu
+      x-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                role: { $ref: "#/components/schemas/Role" }
+                password: { type: string, minLength: 8 }
+      responses:
+        "200":
+          description: Đã sửa
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "201":
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [admin]
+      summary: Xóa tài khoản (bổ sung Q-17); không xóa được admin cuối cùng
+      x-role: admin
+      responses:
+        "204": { description: Đã xóa }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /tokens:
+    get:
+      tags: [admin]
+      summary: Danh sách token API (bổ sung Q-17, SEC-07)
+      x-role: admin
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tokens]
+                properties:
+                  tokens:
+                    type: array
+                    items: { $ref: "#/components/schemas/Token" }
+    post:
+      tags: [admin]
+      summary: Tạo token API; chuỗi token chỉ trả một lần (bổ sung Q-17)
+      x-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [role]
+              properties:
+                name: { type: string, maxLength: 64 }
+                role: { $ref: "#/components/schemas/Role" }
+      responses:
+        "201":
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, info]
+                properties:
+                  token: { type: string, description: "tput_<id>_<bí mật>" }
+                  info: { $ref: "#/components/schemas/Token" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /tokens/{id}:
+    delete:
+      tags: [admin]
+      summary: Thu hồi token (bổ sung Q-17)
+      x-role: admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Đã thu hồi }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /system/network:
+    get:
+      tags: [admin]
+      summary: Mạng quản trị (eth0, cổng nghe, bật/tắt HTTP)
+      x-role: admin
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NetworkConfig" }
+    put:
+      tags: [admin]
+      summary: Đặt mạng quản trị; cổng nghe có hiệu lực khi daemon khởi động lại
+      x-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NetworkConfig" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NetworkConfig" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /system/tls:
+    get:
+      tags: [admin]
+      summary: Chứng chỉ HTTPS đang dùng (bổ sung Q-17, SEC-01)
+      x-role: admin
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TLSInfo" }
+    put:
+      tags: [admin]
+      summary: Tải chứng chỉ riêng lên (cert_pem + key_pem) hoặc thân rỗng {} để sinh lại chứng chỉ tự ký (bổ sung Q-17)
+      x-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                cert_pem: { type: string }
+                key_pem: { type: string }
+      responses:
+        "200":
+          description: Chứng chỉ mới (đổi nóng, không cần khởi động lại)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TLSInfo" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+  /debug/reg/{offset}:
+    parameters:
+      - name: offset
+        in: path
+        required: true
+        description: Offset byte (thập phân hoặc 0x…), chia hết cho 4
+        schema: { type: string }
+    get:
+      tags: [debug]
+      summary: Đọc thanh ghi (chỉ khi daemon chạy --debug, SEC-10)
+      x-role: admin
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RegValue" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [debug]
+      summary: Ghi thanh ghi (chỉ khi daemon chạy --debug)
+      x-role: admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value:
+                  oneOf:
+                    - { type: integer, minimum: 0, maximum: 4294967295 }
+                    - { type: string, description: "0x…" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RegValue" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+components:
+  securitySchemes:
+    cookie:
+      type: apiKey
+      in: cookie
+      name: tput_session
+    bearer:
+      type: http
+      scheme: bearer
+      description: Token API do admin tạo (POST /tokens)
+  parameters:
+    Port:
+      name: p
+      in: path
+      required: true
+      schema: { type: string, enum: [p1, p2] }
+    ConfigID:
+      name: id
+      in: path
+      required: true
+      description: "c-<12 hex> cho cấu hình đã lưu, builtin-<mode> cho mẫu"
+      schema: { type: string }
+    TestID:
+      name: id
+      in: path
+      required: true
+      description: id bài đo, hoặc `current`
+      schema: { type: string }
+  responses:
+    BadRequest:
+      description: "invalid_config (cấu hình sai, `fields` có mọi lỗi kèm đường dẫn JSON Pointer) hoặc bad_request"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: unauthorized — chưa đăng nhập, phiên hết hạn hoặc token sai
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: "forbidden (thiếu quyền hoặc thiếu X-Requested-With), password_change_required, read_only"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: not_found
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: "busy (đang có bài đo/selftest/hiệu chuẩn/đổi mode), link_down, conflict (trùng tên, admin cuối)"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    TooLarge:
+      description: too_large — file > 256 KB hoặc thân JSON > 1 MB
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    HWError:
+      description: hw_error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum: [invalid_config, busy, not_found, link_down, unauthorized, forbidden, hw_error,
+                     bad_request, conflict, too_large, locked, password_change_required, read_only, internal]
+              description: Bảy mã đầu có trong 06 §4; các mã sau là bổ sung (Q-17)
+            message: { type: string }
+            fields:
+              type: array
+              items: { $ref: "#/components/schemas/FieldError" }
+    FieldError:
+      type: object
+      required: [path, message]
+      properties:
+        path: { type: string, description: "JSON Pointer, ví dụ /config/rate/start" }
+        message: { type: string }
+    Role:
+      type: string
+      enum: [viewer, operator, admin]
+    Me:
+      type: object
+      required: [name, role, kind, must_change_password]
+      properties:
+        name: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        kind: { type: string, enum: [session, token, local] }
+        must_change_password: { type: boolean }
+        idle_timeout_s: { type: integer }
+    DeviceInfo:
+      type: object
+      required: [variant, hw_version, sw_version, build_id, tb_freq_hz, datapath_bytes]
+      properties:
+        variant: { type: string, enum: [10g, 40g] }
+        hw_version: { type: string }
+        sw_version: { type: string }
+        build_id: { type: integer }
+        tb_freq_hz: { type: integer }
+        datapath_bytes: { type: integer }
+    PortModule:
+      type: object
+      required: [present]
+      properties:
+        present: { type: boolean }
+        vendor: { type: string }
+        part: { type: string }
+    Status:
+      type: object
+      required: [api_version, device, ports, current_test, warnings, debug, time, uptime_s, last_event_seq]
+      properties:
+        api_version: { type: string }
+        device: { $ref: "#/components/schemas/DeviceInfo" }
+        ports:
+          type: array
+          items:
+            type: object
+            required: [name, link, speed, speed_setting, speed_source, module]
+            properties:
+              name: { type: string }
+              link: { type: string }
+              speed: { type: string }
+              speed_setting: { type: string }
+              speed_source: { type: string }
+              module: { $ref: "#/components/schemas/PortModule" }
+        current_test:
+          oneOf:
+            - { type: "null" }
+            - { $ref: "#/components/schemas/TestInfo" }
+        warnings:
+          type: array
+          items: { type: string }
+        debug: { type: boolean }
+        time: { type: string, format: date-time }
+        uptime_s: { type: number }
+        last_event_seq: { type: integer, description: Dùng làm since khi mở WebSocket để không lỡ sự kiện }
+    Port:
+      type: object
+      required: [name, mac, ipv4, gw4, ipv6, gw6, next_hop_mac4, next_hop_mac6, link, speed_setting, speed, speed_source,
+                 line_rate_mbps, port_clk_hz, tx_clk_meas_hz, module]
+      properties:
+        name: { type: string, enum: [p1, p2] }
+        mac: { type: string }
+        ipv4: { type: string, description: CIDR }
+        gw4: { type: string }
+        ipv6: { type: string, description: CIDR }
+        gw6: { type: string }
+        next_hop_mac4: { type: string }
+        next_hop_mac6: { type: string }
+        next_hop_source4: { type: string, enum: [resolved, manual, ""] }
+        next_hop_source6: { type: string, enum: [resolved, manual, ""] }
+        link: { type: string, enum: [up, down] }
+        speed_setting: { type: string, enum: [auto, 10g, 1g, 40g] }
+        speed: { type: string, enum: [1g, 10g, 40g, ""] }
+        speed_source: { type: string, enum: [eeprom, probe, manual, fixed] }
+        line_rate_mbps: { type: number }
+        port_clk_hz: { type: integer }
+        tx_clk_meas_hz: { type: integer }
+        module: { $ref: "#/components/schemas/PortModule" }
+    PortConfig:
+      type: object
+      additionalProperties: false
+      properties:
+        mac: { type: string, pattern: "^[0-9a-fA-F]{2}(:[0-9a-fA-F]{2}){5}$" }
+        ipv4: { type: string }
+        gw4: { type: string }
+        ipv6: { type: string }
+        gw6: { type: string }
+    IPVersionReq:
+      type: object
+      additionalProperties: false
+      properties:
+        ip_version: { type: integer, enum: [4, 6], default: 4 }
+        mac: { type: string, description: Chỉ cho /apply; vắng = dùng kết quả resolve gần nhất }
+    ResolveResult:
+      type: object
+      required: [ip_version, gateway, mac, source, age_s]
+      properties:
+        ip_version: { type: integer }
+        gateway: { type: string }
+        mac: { type: string }
+        source: { type: string, enum: [arp, ndp, cache] }
+        age_s: { type: number }
+    ApplyResult:
+      type: object
+      required: [ip_version, mac, source]
+      properties:
+        ip_version: { type: integer }
+        mac: { type: string }
+        source: { type: string, enum: [resolved, manual] }
+    PingResult:
+      type: object
+      required: [addr, sent, received, rtt_ms]
+      properties:
+        addr: { type: string }
+        sent: { type: integer }
+        received: { type: integer }
+        rtt_ms:
+          type: array
+          items: { type: number }
+        output: { type: string }
+    ConfigMeta:
+      type: object
+      required: [id, name, description, mode, created_at, updated_at, variant, builtin]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        mode: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        variant: { type: string, description: created_by.variant }
+        builtin: { type: boolean }
+    ConfigSaved:
+      type: object
+      required: [config, warnings]
+      properties:
+        config: { $ref: "#/components/schemas/ConfigMeta" }
+        warnings:
+          type: array
+          items: { type: string }
+    Validation:
+      type: object
+      required: [valid, errors, warnings, estimate_s]
+      properties:
+        valid: { type: boolean }
+        errors:
+          type: array
+          items: { $ref: "#/components/schemas/FieldError" }
+        warnings:
+          type: array
+          items: { type: string }
+        estimate_s: { type: number, description: Cận trên (05 §8); 0 nếu không hợp lệ }
+    TestInfo:
+      type: object
+      required: [id, name, mode, status, started_at]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        mode: { type: string }
+        status: { type: string, enum: [running, waiting_operator, completed, aborted, error] }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time }
+        estimate_s: { type: number }
+    Event:
+      type: object
+      required: [seq, type, t, data]
+      properties:
+        seq: { type: integer }
+        type:
+          type: string
+          enum: [test_started, size_started, probe_done, trial_started, trial_progress, trial_done, size_done,
+                 test_done, link_change, speed_change, module_change, neighbor_change, warning, error,
+                 operator_action, resync]
+          description: resync chỉ có trên WebSocket (bổ sung Q-17)
+        t: { type: string, format: date-time }
+        data: { type: object }
+    User:
+      type: object
+      required: [name, role, must_change_password, created_at, updated_at]
+      properties:
+        name: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        must_change_password: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Token:
+      type: object
+      required: [id, name, role, created_by, created_at]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        role: { $ref: "#/components/schemas/Role" }
+        created_by: { type: string }
+        created_at: { type: string, format: date-time }
+    NetworkConfig:
+      type: object
+      additionalProperties: false
+      required: [interface, address, gateway, dhcp, https_port, http_port, http_enabled]
+      properties:
+        interface: { type: string }
+        address: { type: string, description: CIDR; rỗng khi dhcp }
+        gateway: { type: string }
+        dhcp: { type: boolean }
+        https_port: { type: integer, minimum: 1, maximum: 65535 }
+        http_port: { type: integer, minimum: 1, maximum: 65535 }
+        http_enabled: { type: boolean, description: true = cổng HTTP chỉ chuyển hướng sang HTTPS }
+    TLSInfo:
+      type: object
+      required: [subject, issuer, dns_names, ip_addresses, not_before, not_after, self_signed, sha256]
+      properties:
+        subject: { type: string }
+        issuer: { type: string }
+        dns_names:
+          type: array
+          items: { type: string }
+        ip_addresses:
+          type: array
+          items: { type: string }
+        not_before: { type: string, format: date-time }
+        not_after: { type: string, format: date-time }
+        self_signed: { type: boolean }
+        sha256: { type: string, description: Dấu vân tay để so với trình duyệt / tputctl --fingerprint }
+    RegValue:
+      type: object
+      required: [offset, value, value_u32]
+      properties:
+        offset: { type: string }
+        value: { type: string }
+        value_u32: { type: integer }

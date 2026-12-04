@@ -1,0 +1,27 @@
+name: a7-api-cli
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sw
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: vet
+        run: go vet ./internal/api/... ./internal/configstore/... ./internal/apiclient/... ./internal/webui/... ./cmd/tputctl/... ./cmd/tput-apimock/...
+      - name: test
+        run: go test ./internal/api/... ./internal/configstore/... ./internal/apiclient/... ./internal/webui/... ./cmd/tputctl/...
+      - name: test -race
+        run: go test -race ./internal/api/... ./internal/configstore/... ./cmd/tputctl/...
+      - name: tputctl static arm64
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o /tmp/tputctl ./cmd/tputctl
+      - name: openapi parses
+        run: pip install pyyaml && python3 -c "import yaml; d = yaml.safe_load(open('../schema/openapi.yaml')); assert d['openapi'].startswith('3.1')"
