@@ -1,0 +1,26 @@
+name: rtl-tx
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  rtl-tx:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cài Verilator
+        run: sudo apt-get update && sudo apt-get install -y verilator
+      - name: Lint (DW = 8 và 32)
+        run: |
+          for dw in 8 32; do
+            verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-PINCONNECTEMPTY -GDW=$dw \
+              hw/rtl/core/tp_gen_pkg.sv hw/rtl/core/tp_shaper.sv hw/rtl/core/tp_gen_plan.sv \
+              hw/rtl/core/tp_gen_build.sv hw/rtl/core/tp_gen.sv hw/rtl/core/tp_txmux.sv \
+              hw/syn/tp_tx_ooc_top.sv --top-module tp_tx_ooc_top
+          done
+      - name: Testbench TX so với mô hình A1 (bộ rút gọn)
+        run: python3 hw/tb/tx/run_tx.py --quick
