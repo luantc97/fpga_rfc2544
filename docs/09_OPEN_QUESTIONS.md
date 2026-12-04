@@ -109,3 +109,41 @@ và 3 đổi chỗ). Mô hình và vector đã cập nhật.
 triển/CI, không vào sản phẩm.
 Đề xuất: đồng ý.
 **→ ĐÃ TRẢ LỜI 04/12/2026:** Chủ dự án đồng ý (ADR-014 ACCEPTED).
+
+## 5. Câu hỏi phát sinh khi làm M2 — A5 (daemon nền)
+
+(Số Q-20…Q-22, R-09 chọn để không trùng các nhánh M2 khác; A0 đánh lại số khi ghép nếu cần.)
+
+**Q-20 — Bản Go của C6 (`sw/internal/hw/hw.go` v1.0) có thêm gì so với bảng `07` §2.1** · A5 nêu, A0 + chủ dự án xác
+nhận · không chặn
+Bảng `07` §2.1 chỉ liệt kê thao tác; A5 tạo bản Go đầu tiên và phải chọn cụ thể:
+- Thêm `Lock(owner)`: khóa toàn cục của daemon (`02` §9) để `SetSpeed`/`Selftest` bị từ chối (`ErrBusy`) cả **giữa** các
+  lần thử của một bài đo; engine giữ khóa suốt bài đo.
+- `Events()` trả (kênh, hàm hủy) để nhiều nơi cùng nghe (engine, API).
+- Lỗi chuẩn dạng biến (`ErrBusy`, `ErrLinkDown`, `ErrRejected`, `ErrTimeout`, `ErrNoNextHop`, `ErrInvalidSpec`…).
+- Histogram: C6 không cho engine chọn `HIST_OFFSET`/`HIST_SHIFT`; A5 đặt mặc định offset 0, bin 2³ tick (51,2 ns ở
+  156,25 MHz, đúng ví dụ `06` §2) và trả giá trị đã dùng trong `RxCounters`.
+- Thao tác quản trị cổng (MAC/IP, resolve, apply, ping, neighbor) không nằm trong C6; A7 khai báo interface riêng
+  (`api.Device`) và daemon nối bằng lớp mỏng.
+Đề xuất: chấp nhận `hw.go` v1.0 như bản máy đọc được của C6; về sau đổi = ADR như quy định.
+
+**Q-21 — Offset thanh ghi của IP Xilinx mà phần mềm dùng cần kiểm theo bản IP trong Vivado của chủ dự án** · A5 nêu,
+A4/A5 tra product guide · cần trước M4
+- PG292/PG211: `MODE_REG` 0x0008 bit 31 = loopback near-end PMA, `CONFIGURATION_RX_MTU` 0x0018, `STAT_RX_STATUS` 0x0404,
+  `STAT_RX_BLOCK_LOCK` 0x040C (`sw/internal/macdrv`).
+- PG080 `axi_fifo_mm_s` (slow path): ISR 0x00, IER 0x04, TDFR 0x08, TDFV 0x0C, TDFD 0x10, TLR 0x14, RDFR 0x18, RDFO 0x1C,
+  RDFD 0x20, RLR 0x24, SRR 0x28, bit RC = 26; giao diện dữ liệu AXI4-Lite (`sw/internal/slowpath/fifo.go`).
+Agent không có bản PDF đúng phiên bản; giá trị lấy theo dự án cũ và bản đồ chung của họ IP. Sửa chỉ ở một bảng hằng.
+Cách tìm: trong Vivado, chuột phải IP → "Product Guide", mục "Register Space".
+
+**Q-22 — Tên UIO trong device tree** · A5 đề xuất, A4 (BD/device tree) xác nhận · cần trước M4
+Phần mềm tìm khối theo `/sys/class/uio/uioN/name`: `tp_regs` (có ngắt `pl_ps_irq0` bit 0), `tp_mac_p1`, `tp_mac_p2`,
+`tp_fifo_p1` (ngắt bit 1), `tp_fifo_p2` (ngắt bit 2), driver `generic-uio`. Đổi tên được qua cấu hình (`hal.UIOConfig`).
+Đề xuất: device tree dùng đúng các tên này.
+
+**R-09 — Slow path IPv6 (NDP, ping6) chưa chạy với kernel thật.** Test kernel của A5 (TAP + netns + ARP + ping +
+neighbor + ICMP PTB trong user namespace) chạy xanh với IPv4, nhưng kernel của máy agent không có IPv6 nên phần NDP/ping6
+tự bỏ qua (test in rõ). Giảm: chạy lại `go test ./internal/slowpath` trên máy có IPv6 (CI hoặc board, Q-07), và E2E-4
+kiểm resolve IPv6 trên board.
+**→ ĐÃ ĐÓNG 04/12/2026:** CI GitHub (`a5-sw-hw`, kernel có IPv6) chạy xanh NDP hai chiều và ping6; lần chạy đầu tìm ra
+một lỗi ping IPv6 đã sửa. Trên board vẫn kiểm lại ở E2E-4.
