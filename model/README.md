@@ -25,9 +25,9 @@ python3 -m coverage report
 
 ## Diễn giải của mô hình (chỗ tài liệu chưa nói rõ)
 
-Các điểm dưới đây mô hình phải chọn một cách cụ thể để có kết quả bit-exact. Chúng không đổi định dạng gói hay bản đồ
-thanh ghi, nhưng RTL (A2, A3) phải làm giống. Ghi thành **Q-14** trong `docs/09_OPEN_QUESTIONS.md` để A0 xác nhận; đến
-khi có trả lời, các agent làm theo đúng như dưới đây.
+Các điểm dưới đây mô hình phải chọn một cách cụ thể để có kết quả bit-exact. Q-14 đã được trả lời (04/12/2026): mọi
+điểm được xác nhận và đưa vào spec ở `docs/02_ARCHITECTURE.md` §4.3 với cùng mã; L-7 theo Q-15. Spec là chuẩn; bảng
+dưới đây giữ để tra nhanh.
 
 ### Checker (A3)
 
@@ -54,7 +54,7 @@ khi có trả lời, các agent làm theo đúng như dưới đây.
 | L-4 | IPv4 có version ≠ 4, IPv4/IPv6 cụt, VLAN, EtherType lạ | `other` |
 | L-5 | UDP đúng IP/port nhưng quá ngắn để có test header | `bad_magic` |
 | L-6 | `cls_test` | Đếm cả gói test broadcast (cũng đếm `bcast_rx`) |
-| L-7 | `PAUSE` | Phải qua kiểm MAC đích trước (hàng 2); PAUSE tới 01:80:c2:00:00:01 mà MAC đó không được bật multicast → `mac_mismatch` |
+| L-7 | `PAUSE` | EtherType 0x8808 đếm `pause_rx` và bỏ **trước** khi kiểm MAC đích (Q-15, `02` §4.1 hàng 2) |
 
 ### TX: shaper, chèn lỗi, generator (A2)
 
@@ -81,7 +81,7 @@ khi có trả lời, các agent làm theo đúng như dưới đây.
 - MAC trong mô hình: `tready = 1`, giữ nhịp line rate bằng một bộ đếm credit riêng (`mac_pace_inc`); giao diện bận
   `ceil(L/DW)` chu kỳ mỗi khung. Đây chỉ là cách mô hình tạo lịch phát hợp lý; `tp_mac_model` của A4 là chuẩn cho RTL.
 
-### Giá trị reset không có trong `04`
+### Giá trị reset
 
-YAML đặt (có thể đổi nếu A0/A4 thấy khác): `IP_SIZE` = 64, `TRIAL_ID` = 1, `PORT_SPEED_REQ` = 10G (bản 10G) / 40G
+Đã ghi vào `docs/04` §0. YAML đặt: `IP_SIZE` = 64, `TRIAL_ID` = 1, `PORT_SPEED_REQ` = 10G (bản 10G) / 40G
 (bản 40G), `TRIAL_LEAD` = ⌈1 µs⌉ tick, `HIST_OFFSET` = `HIST_SHIFT` = 0, các thanh ghi cấu hình khác = 0.

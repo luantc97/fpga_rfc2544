@@ -68,7 +68,7 @@ def foreign_frames(port_mac, peer_mac, port_ip4, peer_ip4, port_ip6, peer_ip6, t
         ("mac_mismatch", _eth("02:00:00:00:00:99", peer_mac, P.ETHERTYPE_IPV4)
          + ipv4_packet(peer_ip4, port_ip4, 17, good_udp4), False, "mac_mismatch"),
         ("pause", _pad60(_eth("01:80:c2:00:00:01", peer_mac, P.ETHERTYPE_PAUSE) + bytes([0, 1, 0xFF, 0xFF])),
-         False, "mac_mismatch"),
+         False, "pause"),
         ("pause_to_port", _pad60(_eth(port_mac, peer_mac, P.ETHERTYPE_PAUSE) + bytes([0, 1, 0xFF, 0xFF])),
          False, "pause"),
         ("arp_bcast", _pad60(_eth("ff:ff:ff:ff:ff:ff", peer_mac, P.ETHERTYPE_ARP) + bytes(28)), False, "ctrl"),

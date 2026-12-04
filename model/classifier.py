@@ -88,13 +88,13 @@ def classify(frame: bytes, cfg: RxPortCfg, err: bool = False) -> ClsResult:
     if len(frame) < P.ETH_HDR_LEN:
         return masked("other")
     dst = int.from_bytes(frame[0:6], "big")
-    # 2. MAC đích không được chấp nhận.
-    if dst not in cfg.accepted_macs():
-        return masked("mac_mismatch")
     etype = _u16(frame, 12)
-    # 3. PAUSE.
+    # 2. Khung điều khiển MAC (0x8808, gồm PAUSE), bất kể MAC đích (Q-15).
     if etype == P.ETHERTYPE_PAUSE:
         return ClsResult("pause", "drop")
+    # 3. MAC đích không được chấp nhận.
+    if dst not in cfg.accepted_macs():
+        return masked("mac_mismatch")
     # 4. ARP.
     if etype == P.ETHERTYPE_ARP:
         return ClsResult("ctrl", "linux")

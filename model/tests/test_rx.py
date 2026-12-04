@@ -103,7 +103,7 @@ class ClassifierTest(unittest.TestCase):
         self.assertEqual(C.classify(f, rxcfg(ip_ver=6)).category, "other")
 
     def test_counters_and_slow_overflow(self):
-        cl = C.Classifier(rxcfg(cls_to_linux=0x3F), slow_capacity_bytes=200)
+        cl = C.Classifier(rxcfg(cls_to_linux=0x3F), slow_capacity_bytes=120)
         frames = [f for _, f, _, _ in foreign()]
         for f in frames[:5]:
             cl.process(f)
