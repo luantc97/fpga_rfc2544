@@ -523,11 +523,6 @@ func (d *Device) writePort(sp *simPort, off, v uint32, t float64) {
 				sp.speedChanges++
 				sp.linkAfter = t + d.opts.LinkTrain.Seconds()
 			}
-		case regs.PPortCtrl:
-			old := sp.cfg[off]
-			if old&(1<<regs.PPortCtrlDpResetShift) != 0 && v&(1<<regs.PPortCtrlDpResetShift) == 0 {
-				sp.linkAfter = math.Max(sp.linkAfter, t+d.opts.LinkTrain.Seconds()/3)
-			}
 		}
 		sp.cfg[off] = v
 	}

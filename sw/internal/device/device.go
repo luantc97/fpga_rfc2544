@@ -36,10 +36,10 @@ const (
 
 // Options tạo Device.
 type Options struct {
-	HAL      hal.HAL
-	Clock    clock.Clock          // nil = clock.Real
-	SlowPath slowpath.Service     // nil = không có slow path (resolve/ping báo lỗi)
-	ModuleIO portmode.ModuleIO    // nil = không đọc EEPROM
+	HAL       hal.HAL
+	Clock     clock.Clock       // nil = clock.Real
+	SlowPath  slowpath.Service  // nil = không có slow path (resolve/ping báo lỗi)
+	ModuleIO  portmode.ModuleIO // nil = không đọc EEPROM
 	Simulated bool
 	// State khôi phục cấu hình cổng đã lưu (nil = mặc định).
 	State *State
@@ -160,7 +160,7 @@ func New(o Options) (*Device, error) {
 	}
 	if !o.NoMonitor {
 		d.wg.Add(1)
-		go d.monitor()
+		go d.monitor(d.linkSnapshot())
 	}
 	return d, nil
 }
@@ -696,18 +696,24 @@ func linkStr(up bool) string {
 
 // ---- theo dõi ----
 
-func (d *Device) monitor() {
-	defer d.wg.Done()
-	type snap struct {
-		link    bool
-		changes uint16
-		present bool
-	}
-	last := map[hw.PortID]snap{}
+type linkSnap struct {
+	link    bool
+	changes uint16
+	present bool
+}
+
+// linkSnapshot chụp trạng thái ban đầu (đồng bộ, trước khi goroutine chạy, để không lỡ thay đổi đầu tiên).
+func (d *Device) linkSnapshot() map[hw.PortID]linkSnap {
+	last := map[hw.PortID]linkSnap{}
 	for _, p := range hw.Ports {
 		st := port.ReadStatus(port.Regs(d.top, int(p)))
-		last[p] = snap{st.LinkUp, st.SpeedChanges, st.ModPresent}
+		last[p] = linkSnap{st.LinkUp, st.SpeedChanges, st.ModPresent}
 	}
+	return last
+}
+
+func (d *Device) monitor(last map[hw.PortID]linkSnap) {
+	defer d.wg.Done()
 	t := time.NewTicker(monitorEvery)
 	defer t.Stop()
 	for {
@@ -719,7 +725,7 @@ func (d *Device) monitor() {
 		for _, p := range hw.Ports {
 			st := port.ReadStatus(port.Regs(d.top, int(p)))
 			old := last[p]
-			now := snap{st.LinkUp, st.SpeedChanges, st.ModPresent}
+			now := linkSnap{st.LinkUp, st.SpeedChanges, st.ModPresent}
 			if now.link != old.link {
 				d.hub.publish(hw.Event{Type: hw.EventLinkChange, Port: p, Time: time.Now(),
 					Detail: map[string]any{"link": linkStr(now.link)}})
