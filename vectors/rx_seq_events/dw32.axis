@@ -1,0 +1,121 @@
+# DW=32 frames=20 format: tdata(byte0 trái) | tkeep tlast tuser
+# frame 0 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c 14 e1 54 50 10 01 00 00 00 00 00 00 00 00 00 00 00 00 3f 81 e3 c0 c1 80 | ffffffff 0 0
+1f c0 13 f0 4f fe fc 02 ef ff 04 87 36 23 b7 7e f5 e0 6f 1c 24 6f 11 07 70 0b 21 c0 24 33 58 ae | ffffffff 0 0
+1c 2b a2 7d 6f 82 83 bb 2a d3 44 86 3f d3 1d a0 88 46 cb c5 21 bd f3 1d 18 d6 9a ee a3 ae 42 69 | ffffffff 0 0
+d7 67 f4 6f 21 dc c4 66 3d 09 30 31 57 a3 | 00003fff 1 0
+# frame 1 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c 79 b4 54 50 10 01 00 00 00 01 00 00 00 00 00 00 00 00 7f 03 c7 81 83 02 | ffffffff 0 0
+3f 81 27 e0 1e f9 f0 07 fb be 99 06 a4 65 4a fc db c9 7f 50 51 6d 44 5a f0 3e 71 bc ae c6 c2 d5 | ffffffff 0 0
+8a 5e 99 4e 28 83 a6 ed 76 ca 9d 2b 88 ae 09 6a 5e a7 87 c6 bd 67 c3 8f c3 da 73 f2 be 9a c2 39 | ffffffff 0 0
+6a dd 6e 49 0c 68 4a 2c 0f 48 55 14 ad 82 | 00003fff 1 0
+# frame 2 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c ba c2 54 50 10 01 00 00 00 02 00 00 00 00 00 00 00 00 be 85 ab 42 44 84 | ffffffff 0 0
+5f 42 7b d0 ed f0 e4 0a c7 7c 3f 84 93 aa 44 78 8d f2 dd 8c 06 49 9f bf 40 69 22 55 a9 6f 02 0f | ffffffff 0 0
+04 a9 e5 2f c7 02 9e 9f 10 e0 0a 05 b7 0c f3 f8 16 c1 7f df cc a5 fb 9a 76 ac 4d 25 d5 7b ca a7 | ffffffff 0 0
+69 41 84 8b 4a f7 d6 66 57 d3 da b8 ce 11 | 00003fff 1 0
+# frame 3 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c f4 7f 54 50 10 01 00 00 00 05 00 00 00 00 00 00 00 00 7d 0b 56 84 89 0a | ffffffff 0 0
+be 85 f7 a1 5a e5 c0 17 aa b8 ef 01 ef 76 ac f0 2b ed 1a 70 15 20 59 2a 90 fa 74 97 b4 7e 77 95 | ffffffff 0 0
+bb 5b 17 ef f8 87 94 a5 26 ed 01 20 d8 37 f9 d8 77 e0 cc 97 b6 d6 90 d4 3f 0f c6 32 e0 32 e6 79 | ffffffff 0 0
+b4 b1 30 08 83 18 bc 7e 4b 98 a7 57 f4 70 | 00003fff 1 0
+# frame 4 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c ab 75 54 50 10 01 00 00 00 04 00 00 00 00 00 00 00 00 3d 89 72 c5 cb 88 | ffffffff 0 0
+9e c4 c3 b1 0b e2 cc 12 be f9 72 80 7d 30 51 72 05 c4 0a 3c 60 22 0c 77 10 cf 24 eb 3e 8b ed ee | ffffffff 0 0
+2d 2e 2c dc bf 86 b1 f3 7a f4 d8 8d 6f 4a ed 12 a1 01 80 94 2a 0c a0 46 e4 03 2f 2e fd 06 66 29 | ffffffff 0 0
+09 0b aa 2e ae ac 32 34 79 d9 c2 72 0e 51 | 00003fff 1 0
+# frame 5 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c ab 75 54 50 10 01 00 00 00 04 00 00 00 00 00 00 00 00 3d 89 72 c5 cb 88 | ffffffff 0 0
+9e c4 c3 b1 0b e2 cc 12 be f9 72 80 7d 30 51 72 05 c4 0a 3c 60 22 0c 77 10 cf 24 eb 3e 8b ed ee | ffffffff 0 0
+2d 2e 2c dc bf 86 b1 f3 7a f4 d8 8d 6f 4a ed 12 a1 01 80 94 2a 0c a0 46 e4 03 2f 2e fd 06 66 29 | ffffffff 0 0
+09 0b aa 2e ae ac 32 34 79 d9 c2 72 0e 51 | 00003fff 1 0
+# frame 6 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c f0 78 54 50 10 01 00 00 00 03 00 00 00 00 00 00 00 00 fe 07 8f 03 06 06 | ffffffff 0 0
+7f 03 4f c0 bc f7 e8 0f d3 3d a2 05 01 ec b9 fa a3 db cd c0 73 4b ca e2 c0 5c 72 29 23 9a 98 74 | ffffffff 0 0
+92 dc de 1c 80 03 bb c9 4c f9 d3 a8 00 71 e7 32 c0 20 33 dc 50 7f cb 08 ad a0 a4 39 c8 4f 4a f7 | ffffffff 0 0
+d4 fb 1e ad 67 43 58 2c 65 92 bf 9d 34 30 | 00003fff 1 0
+# frame 7 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c 51 87 54 50 10 01 00 00 00 06 00 00 00 00 00 00 00 00 bc 8d 3a 47 4e 8c | ffffffff 0 0
+de 46 ab 91 a9 ec d4 1a 96 7a 49 83 d8 b9 a2 74 7d d6 b8 ac 42 04 82 cf 20 ad 27 7e b3 d7 b7 4f | ffffffff 0 0
+35 ac 6b 8e 17 06 ac d7 40 c7 96 0e e7 95 03 4a 3f 86 34 8e c7 14 a8 c1 8a 79 f8 e5 8b d3 ee e7 | ffffffff 0 0
+b7 2d da ca c5 87 20 34 13 03 28 fb 97 e3 | 00003fff 1 0
+# frame 8 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c bc 68 54 50 10 01 00 00 00 07 00 00 00 00 00 00 00 00 fc 0f 1e 06 0c 0e | ffffffff 0 0
+fe 07 9f 81 f8 eb d8 1f 82 3b d4 02 4a ff 5f f6 53 ff a8 e0 37 06 d7 92 a0 98 77 02 39 22 2d 34 | ffffffff 0 0
+a3 d9 50 bd 50 07 89 81 1c de 4f a3 50 e8 17 80 e9 67 78 8d 5b ce 98 53 51 75 11 f9 96 e7 6e b7 | ffffffff 0 0
+0a 97 40 ec e8 33 ae 7e 21 42 4d de 6d c2 | 00003fff 1 0
+# frame 9 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c ff 1f 54 50 10 01 00 00 00 50 00 00 00 00 00 00 00 00 17 2a b7 84 49 2a | ffffffff 0 0
+0b 90 54 e1 1e 4d 3d 46 bb 87 a6 ea ab 52 4f 82 37 30 34 a9 79 8a b3 ca ff 5e 24 f7 08 5e f1 b9 | ffffffff 0 0
+7d 20 9b fd 34 87 82 15 47 da 03 8e 5e 3b 17 11 db d5 94 98 92 c7 c4 77 ad 22 52 f6 ad fd 36 40 | ffffffff 0 0
+4a f8 b4 01 33 e1 bd bb 74 6d 6f e5 03 7f | 00003fff 1 0
+# frame 10 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c b0 c0 54 50 10 01 00 00 00 0a 00 00 00 00 00 00 00 00 ba 94 89 48 50 95 | ffffffff 0 0
+5d 4a db 52 65 c8 84 2a 65 70 d1 8a 05 8d 88 61 6d ba 17 c8 8e d3 a5 5f 81 e1 b9 07 94 1e 68 8d | ffffffff 0 0
+66 a2 e8 68 e6 1e f2 0f 94 ef 29 1d 13 09 1e 9f 50 06 1b 1c 4a 56 1f 3a af 26 da 36 74 35 8f bb | ffffffff 0 0
+d3 f8 5c 0b 44 17 c4 91 5a 5f 6b 19 67 f6 | 00003fff 1 0
+# frame 11 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c 40 d4 54 50 10 01 00 00 00 51 00 00 00 00 00 00 00 00 57 a8 93 c5 0b a8 | ffffffff 0 0
+2b d1 60 f1 4f 4a 31 43 af c6 3b 6b 39 14 b2 00 19 19 24 e5 0c 88 e6 97 7f 6b 74 8b 82 ab 6b c2 | ffffffff 0 0
+eb 55 a0 ce 73 86 a7 43 1b c3 da 23 e9 46 03 db 0d 34 d8 9b 0e 1d f4 e5 76 2e bb ea b0 c9 b6 10 | ffffffff 0 0
+f7 42 2e 27 1e 55 33 f1 46 2c 0a c0 f9 5e | 00003fff 1 0
+# frame 12 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c 40 d4 54 50 10 01 00 00 00 51 00 00 00 00 00 00 00 00 57 a8 93 c5 0b a8 | ffffffff 0 0
+2b d1 60 f1 4f 4a 31 43 af c6 3b 6b 39 14 b2 00 19 19 24 e5 0c 88 e6 97 7f 6b 74 8b 82 ab 6b c2 | ffffffff 0 0
+eb 55 a0 ce 73 86 a7 43 1b c3 da 23 e9 46 03 db 0d 34 d8 9b 0e 1d f4 e5 76 2e bb ea b0 c9 b6 10 | ffffffff 0 0
+f7 42 2e 27 1e 55 33 f1 46 2c 0a c0 f9 5e | 00003fff 1 0
+# frame 13 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c f1 90 54 50 10 01 00 00 00 52 00 00 00 00 00 00 00 00 96 2e ff 06 cc 2e | ffffffff 0 0
+4b 12 3c c1 bc 43 25 4e 93 04 9d e9 0e db bc 84 4f 22 86 39 5b ac 3d 72 cf 3c 27 62 85 02 ab 18 | ffffffff 0 0
+65 a2 dc af 9c 07 9f 31 7d e9 4d 0d d6 e4 f9 49 45 52 20 82 7f df cc f0 c3 58 85 3d db 28 be 8e | ffffffff 0 0
+f4 de c4 e5 58 ca af bb 1e b7 85 6c 9a cd | 00003fff 1 0
+# frame 14 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c a8 d0 54 50 10 01 00 00 00 53 00 00 00 00 00 00 00 00 d6 ac db 47 8e ac | ffffffff 0 0
+6b 53 08 d1 6d 44 29 4b 87 45 00 68 9c 9d 41 06 61 0b 96 75 2e ae 68 2f 4f 09 77 1e 0f f7 31 63 | ffffffff 0 0
+f3 d7 e7 9c db 06 ba 67 21 f0 94 a0 61 99 ed 83 93 b3 6c 81 e3 05 fc 62 18 54 6c 21 c6 1c 3e de | ffffffff 0 0
+49 64 5e c3 75 7e 21 f1 2c f6 e0 49 60 ec | 00003fff 1 0
+# frame 15 len=138
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c 0d 71 54 50 10 01 00 00 00 54 00 00 00 00 00 00 00 00 15 22 26 81 43 22 | ffffffff 0 0
+8a 94 84 a0 5a 51 0d 56 ea 81 d0 ed e0 41 a9 8e c7 14 51 89 3d c7 ae ba 9f 9a 21 dc 12 e6 44 f9 | ffffffff 0 0
+4c 25 15 5c e4 83 b0 5d 17 fd 9f 85 0e a2 e7 a3 f2 92 df c9 99 76 97 2c 51 f7 e7 36 f3 55 12 00 | ffffffff 0 0
+94 94 ea 40 bc 91 4b e9 30 bd | 000003ff 1 0
+# frame 16 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c 23 fd 54 50 10 07 00 00 00 55 00 00 00 00 00 00 00 00 55 a0 02 c0 01 a0 | ffffffff 0 0
+aa d5 b0 b0 0b 56 01 53 fe c0 4d 6c 72 07 54 0c e9 3d 41 c5 48 c5 fb e7 1f af 71 a0 98 13 de 82 | ffffffff 0 0
+da 50 2e 6f a3 82 95 0b 4b e4 46 28 b9 df f3 69 24 73 93 ca 05 ac a7 be 8a fb 0e 2a ee 61 92 50 | ffffffff 0 0
+29 2e 70 66 91 25 c5 a3 02 fc f8 83 a0 ac | 00003fff 1 0
+# frame 17 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c 13 e2 54 50 11 00 00 00 00 00 00 00 00 00 00 00 00 00 3f 81 e3 c0 c1 80 | ffffffff 0 0
+1f c0 13 f0 4f fe fc 02 ef ff 04 87 36 23 b7 7e f5 e0 6f 1c 24 6f 11 07 70 0b 21 c0 24 33 58 ae | ffffffff 0 0
+1c 2b a2 7d 6f 82 83 bb 2a d3 44 86 3f d3 1d a0 88 46 cb c5 21 bd f3 1d 18 d6 9a ee a3 ae 42 69 | ffffffff 0 0
+d7 67 f4 6f 21 dc c4 66 3d 09 30 31 57 a3 | 00003fff 1 0
+# frame 18 len=142
+ff ff ff ff ff ff 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c 77 49 54 50 10 01 00 00 00 56 00 00 00 00 00 00 00 00 94 26 6e 03 c6 26 | ffffffff 0 0
+ca 16 ec 80 f8 5f 15 5e c2 02 eb ee 45 c8 5a 88 bf 06 e3 19 1f e1 20 02 af f8 22 49 9f ba 1e 58 | ffffffff 0 0
+54 a7 52 0e 4c 03 ad 79 2d ce d1 06 86 7d 09 fb 6c 15 6b d3 74 6e 9f ab 3f 8d 30 fd 85 80 9a ce | ffffffff 0 0
+2a b2 9a a4 d7 ba 59 e9 5a 67 77 2f c3 3f | 00003fff 1 0
+# frame 19 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c 77 49 54 50 10 01 00 00 00 56 00 00 00 00 00 00 00 00 94 26 6e 03 c6 26 | ffffffff 0 0
+ca 16 ec 80 f8 5f 15 5e c2 02 eb ee 45 c8 5a 88 bf 06 e3 19 1f e1 20 02 af f8 22 49 9f ba 1e 58 | ffffffff 0 0
+54 a7 52 0e 4c 03 ad 79 2d ce d1 06 86 7d 09 fb 6c 15 6b d3 74 6e 9f ab 3f 8d 30 fd 85 80 9a ce | ffffffff 0 0
+2a b2 9a a4 d7 ba 59 e9 5a 67 77 2f c3 3f | 00003fff 1 0

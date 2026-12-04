@@ -1,0 +1,19 @@
+# DW=32 frames=3 format: tdata(byte0 trái) | tkeep tlast tuser
+# frame 0 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c 14 e1 54 50 10 01 00 00 00 00 00 00 00 00 00 00 00 00 3f 81 e3 c0 c1 80 | ffffffff 0 0
+1f c0 13 f0 4f fe fc 02 ef ff 04 87 36 23 b7 7e f5 e0 6f 1c 24 6f 11 07 70 0b 21 c0 24 33 58 ae | ffffffff 0 0
+1c 2b a2 7d 6f 82 83 bb 2a d3 44 86 3f d3 1d a0 88 46 cb c5 21 bd f3 1d 18 d6 9a ee a3 ae 42 69 | ffffffff 0 0
+d7 67 f4 6f 21 dc c4 66 3d 09 30 31 57 a3 | 00003fff 1 0
+# frame 1 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c 79 ae 54 50 10 01 00 00 00 01 00 00 00 00 00 00 00 06 7f 03 c7 81 83 02 | ffffffff 0 0
+3f 81 27 e0 1e f9 f0 07 fb be 99 06 a4 65 4a fc db c9 7f 50 51 6d 44 5a f0 3e 71 bc ae c6 c2 d5 | ffffffff 0 0
+8a 5e 99 4e 28 83 a6 ed 76 ca 9d 2b 88 ae 09 6a 5e a7 87 c6 bd 67 c3 8f c3 da 73 f2 be 9a c2 39 | ffffffff 0 0
+6a dd 6e 49 0c 68 4a 2c 0f 48 55 14 ad 82 | 00003fff 1 0
+# frame 2 len=142
+02 00 00 00 00 02 02 00 00 00 00 01 08 00 45 00 00 80 00 00 40 00 40 11 23 5a 0a 00 01 0a 0a 00 | ffffffff 0 0
+02 0a c3 51 c3 50 00 6c ba b7 54 50 10 01 00 00 00 02 00 00 00 00 00 00 00 0b be 85 ab 42 44 84 | ffffffff 0 0
+5f 42 7b d0 ed f0 e4 0a c7 7c 3f 84 93 aa 44 78 8d f2 dd 8c 06 49 9f bf 40 69 22 55 a9 6f 02 0f | ffffffff 0 0
+04 a9 e5 2f c7 02 9e 9f 10 e0 0a 05 b7 0c f3 f8 16 c1 7f df cc a5 fb 9a 76 ac 4d 25 d5 7b ca a7 | ffffffff 0 0
+69 41 84 8b 4a f7 d6 66 57 d3 da b8 ce 11 | 00003fff 1 0

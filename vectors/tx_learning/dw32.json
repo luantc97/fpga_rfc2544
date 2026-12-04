@@ -1,0 +1,191 @@
+{
+ "scenario": "tx_learning",
+ "kind": "tx",
+ "contract": "C1 v1.0",
+ "dw": 32,
+ "description": "Learning: mỗi 100 tick một gói, trial 1000 tick",
+ "model_assumptions": "1 chu kỳ txk_clk = 1 tick tb_clk; start_tb = 0; MAC giữ nhịp line rate (mac_pace) nếu mac_pace = true",
+ "config": {
+  "regs": {
+   "PORT_CTRL.IP_VER": 0,
+   "PORT_CTRL.UDP_CSUM_V4": 1,
+   "IP_SIZE": 64,
+   "RATE_INC_INT": 8,
+   "RATE_INC_FRAC": "0x0",
+   "UDP_PORTS": "0xC351C350",
+   "DST_MAC": "0x20000000002",
+   "SRC_MAC": "0x20000000001",
+   "IPV4_SRC": "0xA00010A",
+   "IPV4_DST": "0xA00020A",
+   "IPV4_HDR_CSUM": "0x239A",
+   "TOS_TTL": "0x40",
+   "IPV6_SRC": [
+    "0xFD000001",
+    "0x0",
+    "0x0",
+    "0x10"
+   ],
+   "IPV6_DST": [
+    "0xFD000002",
+    "0x0",
+    "0x0",
+    "0x10"
+   ],
+   "INJ_CTRL": "0x0",
+   "INJ_DROP_N": 0,
+   "INJ_DUP_N": 0,
+   "INJ_REORDER_N": 0,
+   "INJ_CORRUPT_N": 0,
+   "PKT_LIMIT": 0,
+   "RATE2_INC_INT": 0,
+   "RATE2_INC_FRAC": "0x0",
+   "BURST_N": 0,
+   "BURST_PERIOD": 0,
+   "BCAST_N": 0,
+   "SEQ_START": "0x0",
+   "TRIAL_ID": 0,
+   "TRIAL_DURATION": 1000,
+   "TRIAL_PHASE2": 0,
+   "LEARN_INTERVAL": 100,
+   "TRIAL_CTRL.LEARN": 1
+  },
+  "line_rate_mbps": 40000,
+  "port_clk_hz": 156250000,
+  "start_tb": 0,
+  "mac_pace": false
+ },
+ "field_offsets": {
+  "udp_csum": 40,
+  "test_hdr": 42,
+  "tx_ts": 50,
+  "payload": 58
+ },
+ "frames": [
+  {
+   "index": 0,
+   "sop_tb": 0,
+   "kind": "learn",
+   "seq": 0,
+   "tx_ts": 0,
+   "inj": null,
+   "sop_beat": 0,
+   "nbeats": 3,
+   "len": 78
+  },
+  {
+   "index": 1,
+   "sop_tb": 100,
+   "kind": "learn",
+   "seq": 1,
+   "tx_ts": 100,
+   "inj": null,
+   "sop_beat": 3,
+   "nbeats": 3,
+   "len": 78
+  },
+  {
+   "index": 2,
+   "sop_tb": 200,
+   "kind": "learn",
+   "seq": 2,
+   "tx_ts": 200,
+   "inj": null,
+   "sop_beat": 6,
+   "nbeats": 3,
+   "len": 78
+  },
+  {
+   "index": 3,
+   "sop_tb": 300,
+   "kind": "learn",
+   "seq": 3,
+   "tx_ts": 300,
+   "inj": null,
+   "sop_beat": 9,
+   "nbeats": 3,
+   "len": 78
+  },
+  {
+   "index": 4,
+   "sop_tb": 400,
+   "kind": "learn",
+   "seq": 4,
+   "tx_ts": 400,
+   "inj": null,
+   "sop_beat": 12,
+   "nbeats": 3,
+   "len": 78
+  },
+  {
+   "index": 5,
+   "sop_tb": 500,
+   "kind": "learn",
+   "seq": 5,
+   "tx_ts": 500,
+   "inj": null,
+   "sop_beat": 15,
+   "nbeats": 3,
+   "len": 78
+  },
+  {
+   "index": 6,
+   "sop_tb": 600,
+   "kind": "learn",
+   "seq": 6,
+   "tx_ts": 600,
+   "inj": null,
+   "sop_beat": 18,
+   "nbeats": 3,
+   "len": 78
+  },
+  {
+   "index": 7,
+   "sop_tb": 700,
+   "kind": "learn",
+   "seq": 7,
+   "tx_ts": 700,
+   "inj": null,
+   "sop_beat": 21,
+   "nbeats": 3,
+   "len": 78
+  },
+  {
+   "index": 8,
+   "sop_tb": 800,
+   "kind": "learn",
+   "seq": 8,
+   "tx_ts": 800,
+   "inj": null,
+   "sop_beat": 24,
+   "nbeats": 3,
+   "len": 78
+  },
+  {
+   "index": 9,
+   "sop_tb": 900,
+   "kind": "learn",
+   "seq": 9,
+   "tx_ts": 900,
+   "inj": null,
+   "sop_beat": 27,
+   "nbeats": 3,
+   "len": 78
+  }
+ ],
+ "expected": {
+  "tx": {
+   "tx_pkts": 0,
+   "tx_first_tb": 0,
+   "tx_last_tb": 0,
+   "learn_tx": 10,
+   "inj_drop": 0,
+   "inj_dup": 0,
+   "inj_reorder": 0,
+   "inj_corrupt": 0,
+   "bcast_tx": 0,
+   "phase2_tb": 0
+  },
+  "end_tb": 903,
+  "wire_frames": 10
+ }
+}

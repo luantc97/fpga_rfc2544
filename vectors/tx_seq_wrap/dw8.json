@@ -1,0 +1,246 @@
+{
+ "scenario": "tx_seq_wrap",
+ "kind": "tx",
+ "contract": "C1 v1.0",
+ "dw": 8,
+ "description": "SEQ_START = 2^32 − 6, reorder 4 và dup 9 qua điểm quay vòng",
+ "model_assumptions": "1 chu kỳ txk_clk = 1 tick tb_clk; start_tb = 0; MAC giữ nhịp line rate (mac_pace) nếu mac_pace = true",
+ "config": {
+  "regs": {
+   "PORT_CTRL.IP_VER": 0,
+   "PORT_CTRL.UDP_CSUM_V4": 1,
+   "IP_SIZE": 64,
+   "RATE_INC_INT": 8,
+   "RATE_INC_FRAC": "0x0",
+   "UDP_PORTS": "0xC351C350",
+   "DST_MAC": "0x20000000002",
+   "SRC_MAC": "0x20000000001",
+   "IPV4_SRC": "0xA00010A",
+   "IPV4_DST": "0xA00020A",
+   "IPV4_HDR_CSUM": "0x239A",
+   "TOS_TTL": "0x40",
+   "IPV6_SRC": [
+    "0xFD000001",
+    "0x0",
+    "0x0",
+    "0x10"
+   ],
+   "IPV6_DST": [
+    "0xFD000002",
+    "0x0",
+    "0x0",
+    "0x10"
+   ],
+   "INJ_CTRL": "0x80000006",
+   "INJ_DROP_N": 0,
+   "INJ_DUP_N": 9,
+   "INJ_REORDER_N": 4,
+   "INJ_CORRUPT_N": 0,
+   "PKT_LIMIT": 14,
+   "RATE2_INC_INT": 0,
+   "RATE2_INC_FRAC": "0x0",
+   "BURST_N": 0,
+   "BURST_PERIOD": 0,
+   "BCAST_N": 0,
+   "SEQ_START": "0xFFFFFFFA",
+   "TRIAL_ID": 1,
+   "TRIAL_DURATION": 0,
+   "TRIAL_PHASE2": 0,
+   "LEARN_INTERVAL": 0,
+   "TRIAL_CTRL.LEARN": 0
+  },
+  "line_rate_mbps": 10000,
+  "port_clk_hz": 156250000,
+  "start_tb": 0,
+  "mac_pace": true
+ },
+ "field_offsets": {
+  "udp_csum": 40,
+  "test_hdr": 42,
+  "tx_ts": 50,
+  "payload": 58
+ },
+ "frames": [
+  {
+   "index": 0,
+   "sop_tb": 0,
+   "kind": "test",
+   "seq": 4294967290,
+   "tx_ts": 0,
+   "inj": null,
+   "sop_beat": 0,
+   "nbeats": 10,
+   "len": 78
+  },
+  {
+   "index": 1,
+   "sop_tb": 13,
+   "kind": "test",
+   "seq": 4294967291,
+   "tx_ts": 13,
+   "inj": null,
+   "sop_beat": 10,
+   "nbeats": 10,
+   "len": 78
+  },
+  {
+   "index": 2,
+   "sop_tb": 26,
+   "kind": "test",
+   "seq": 4294967291,
+   "tx_ts": 26,
+   "inj": "dup_copy",
+   "sop_beat": 20,
+   "nbeats": 10,
+   "len": 78
+  },
+  {
+   "index": 3,
+   "sop_tb": 39,
+   "kind": "test",
+   "seq": 4294967292,
+   "tx_ts": 39,
+   "inj": null,
+   "sop_beat": 30,
+   "nbeats": 10,
+   "len": 78
+  },
+  {
+   "index": 4,
+   "sop_tb": 51,
+   "kind": "test",
+   "seq": 4294967293,
+   "tx_ts": 51,
+   "inj": null,
+   "sop_beat": 40,
+   "nbeats": 10,
+   "len": 78
+  },
+  {
+   "index": 5,
+   "sop_tb": 64,
+   "kind": "test",
+   "seq": 4294967294,
+   "tx_ts": 64,
+   "inj": null,
+   "sop_beat": 50,
+   "nbeats": 10,
+   "len": 78
+  },
+  {
+   "index": 6,
+   "sop_tb": 77,
+   "kind": "test",
+   "seq": 0,
+   "tx_ts": 77,
+   "inj": "reorder_first",
+   "sop_beat": 60,
+   "nbeats": 10,
+   "len": 78
+  },
+  {
+   "index": 7,
+   "sop_tb": 90,
+   "kind": "test",
+   "seq": 4294967295,
+   "tx_ts": 90,
+   "inj": "reorder_second",
+   "sop_beat": 70,
+   "nbeats": 10,
+   "len": 78
+  },
+  {
+   "index": 8,
+   "sop_tb": 102,
+   "kind": "test",
+   "seq": 1,
+   "tx_ts": 102,
+   "inj": null,
+   "sop_beat": 80,
+   "nbeats": 10,
+   "len": 78
+  },
+  {
+   "index": 9,
+   "sop_tb": 115,
+   "kind": "test",
+   "seq": 2,
+   "tx_ts": 115,
+   "inj": null,
+   "sop_beat": 90,
+   "nbeats": 10,
+   "len": 78
+  },
+  {
+   "index": 10,
+   "sop_tb": 128,
+   "kind": "test",
+   "seq": 4,
+   "tx_ts": 128,
+   "inj": "reorder_first",
+   "sop_beat": 100,
+   "nbeats": 10,
+   "len": 78
+  },
+  {
+   "index": 11,
+   "sop_tb": 141,
+   "kind": "test",
+   "seq": 3,
+   "tx_ts": 141,
+   "inj": "reorder_second",
+   "sop_beat": 110,
+   "nbeats": 10,
+   "len": 78
+  },
+  {
+   "index": 12,
+   "sop_tb": 153,
+   "kind": "test",
+   "seq": 5,
+   "tx_ts": 153,
+   "inj": null,
+   "sop_beat": 120,
+   "nbeats": 10,
+   "len": 78
+  },
+  {
+   "index": 13,
+   "sop_tb": 166,
+   "kind": "test",
+   "seq": 6,
+   "tx_ts": 166,
+   "inj": null,
+   "sop_beat": 130,
+   "nbeats": 10,
+   "len": 78
+  },
+  {
+   "index": 14,
+   "sop_tb": 179,
+   "kind": "test",
+   "seq": 7,
+   "tx_ts": 179,
+   "inj": null,
+   "sop_beat": 140,
+   "nbeats": 10,
+   "len": 78
+  }
+ ],
+ "expected": {
+  "tx": {
+   "tx_pkts": 14,
+   "tx_first_tb": 0,
+   "tx_last_tb": 179,
+   "learn_tx": 0,
+   "inj_drop": 0,
+   "inj_dup": 1,
+   "inj_reorder": 2,
+   "inj_corrupt": 0,
+   "bcast_tx": 0,
+   "phase2_tb": 0
+  },
+  "end_tb": 189,
+  "wire_frames": 15
+ }
+}
