@@ -131,3 +131,29 @@ liên tục 1"; A4 hiểu "SOP" là chu kỳ handshake beat đầu, nên trướ
   của generator vẫn là chu kỳ MAC nhận).
 Đề xuất: phương án (a) của A2 (giữ như hiện tại, khớp mô hình); ghi câu "tính từ handshake SOP" vào `02` §8.1 khi A0
 ghép (làm rõ, không đổi tín hiệu).
+
+**Q-22 — Quy tắc từ chối START và khóa cấu hình chưa ghi đủ trong `05` §3** · A4 nêu, A0 xác nhận · không chặn
+`tp_regs` đang làm như sau (mọi điểm đều kiểm bằng `hw/tb/int/tb_regs.sv`):
+- START bị từ chối (`START_STATUS = REJECTED`, trial không chạy) khi: mặt nạ cổng = 0; IPv6 với `IP_SIZE` < 64; một cổng
+  trong mặt nạ đang `DP_RESET`; `TRIAL_LEAD` < `MIN_LEAD_TICKS` (mặc định ⌈1 µs⌉ theo tần số timebase, để generator kịp
+  nạp cấu hình, khớp yêu cầu ~100 chu kỳ txk của A2); cấu hình không tới được miền cổng trong `CFG_TIMEOUT_AXIL_CYCLES`
+  (2048, ví dụ cổng mất clock).
+- Từ START tới khi trial xong, mọi ghi vào thanh ghi cấu hình cổng (kể cả `DP_RESET`) bị bỏ và bật `CFG_ERR`; ghi
+  `IP_SIZE` ngoài 46..1600 cũng bật `CFG_ERR`. `TRIAL_ID = 0` bị bỏ qua (0 dành cho learning).
+- STOP khi START còn đang chờ cấu hình: hủy luôn, trial không chạy.
+- `PORT_CTRL.ENABLE`: hiện chưa có tác dụng gì ngoài mặt nạ cổng của START; A4 giữ nguyên giá trị đọc/ghi.
+Đề xuất: A0 ghi các quy tắc này vào `05` §3 (làm rõ hành vi, không đổi bản đồ thanh ghi).
+
+**Q-23 — Mô hình và MAC khác nhau một tick khi bắt đầu giữ nhịp** · A4 nêu, A1 xác nhận · không chặn
+`model.tx.run_tx` khởi tạo `mac_credit = wire` ở đầu trial; `tp_mac_model` (và MAC thật) rảnh lâu trước đó nên có thêm
+một chu kỳ tín dụng. Ở 100 % tốc độ dây, RTL phát khung thứ 2 trở đi sớm hơn mô hình 1 tick; với trial dừng theo
+`DURATION` có thể phát thêm đúng một khung ở cuối (gặp ở DW = 32: 942 so với 941). Mọi byte, thứ tự, bộ đếm RX và
+histogram vẫn trùng tuyệt đối. Cosim `hw/tb/top/run_top.py` hiện ghi điểm này là INFO.
+Đề xuất: A1 đổi khởi tạo thành `mac_credit = wire + inc` (MAC rảnh) để mô hình khớp từng tick; khi đó cosim bật lại so
+`tx_ts` tuyệt đối.
+
+**Q-24 — Thêm bit báo generator thiếu dữ liệu (GEN_UNDERRUN)?** · A2 đề xuất, A4 ủng hộ · cần ADR, chủ dự án duyệt
+A2 (`hw/tb/tx/README.md`) đề xuất một cờ báo khi generator không kịp cấp beat cho MAC giữa khung. Trong cosim chưa lần
+nào xảy ra (`UNDERRUN 0` cả DW = 8 và 32), nhưng trên board đây là dấu hiệu duy nhất cho thấy số đo tốc độ sai.
+Đề xuất: `PORT_STATUS` bit 8 `GEN_UNDERRUN`, W1C, dính tới khi xóa; A4 đã nối sẵn tín hiệu tới `tp_port` (chưa ra thanh
+ghi). Là đổi hợp đồng C2 nên phải có ADR và chờ chủ dự án duyệt.
