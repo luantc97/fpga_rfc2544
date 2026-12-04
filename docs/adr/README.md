@@ -28,4 +28,4 @@ Trạng thái: PROPOSED · Ngày: YYYY-MM-DD · Hợp đồng bị ảnh hưởn
 | 011 | Go cho daemon/CLI, JS thuần cho web | ACCEPTED (04/12/2026, mặc định, Q-12) |
 | 012 | Nhiều agent làm song song theo hợp đồng | ACCEPTED (04/12/2026, trong thảo luận) |
 | 013 | Seq 32 bit với số học serial, chịu quay vòng | ACCEPTED (04/12/2026, mặc định) |
-| 014 | Thư viện Python cho bộ sinh thanh ghi và đo độ phủ test (PyYAML, coverage) | PROPOSED |
+| 014 | Thư viện Python cho bộ sinh thanh ghi và đo độ phủ test (PyYAML, coverage) | ACCEPTED (04/12/2026) |

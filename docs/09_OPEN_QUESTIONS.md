@@ -108,3 +108,4 @@ và 3 đổi chỗ). Mô hình và vector đã cập nhật.
 `regs/gen.py` cần đọc YAML (ADR-008) và test cần đo độ phủ; ADR-011 chưa liệt kê hai thư viện này. Chỉ dùng lúc phát
 triển/CI, không vào sản phẩm.
 Đề xuất: đồng ý.
+**→ ĐÃ TRẢ LỜI 04/12/2026:** Chủ dự án đồng ý (ADR-014 ACCEPTED).

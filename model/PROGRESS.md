@@ -30,4 +30,4 @@ qua `go vet` và `gofmt`.
 
 - Q-14 (31 điểm diễn giải): đã trả lời, đưa vào `02` §4.3.
 - Q-15 (PAUSE và bộ lọc MAC): đã trả lời, spec đổi; classifier xét 0x8808 trước MAC đích, vector sinh lại.
-- Q-16 / ADR-014 (PyYAML, coverage): chờ chủ dự án.
+- Q-16 / ADR-014 (PyYAML, coverage): chủ dự án đồng ý 04/12/2026.

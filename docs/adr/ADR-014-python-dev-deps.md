@@ -1,13 +1,13 @@
 # ADR-014 — Thư viện Python cho bộ sinh thanh ghi và đo độ phủ test
 
-Trạng thái: PROPOSED · Ngày: 2026-12-04 · Hợp đồng bị ảnh hưởng: không có
+Trạng thái: ACCEPTED (04/12/2026, chủ dự án đồng ý) · Ngày: 2026-12-04 · Hợp đồng bị ảnh hưởng: không có
 
 ## Bối cảnh
 ADR-008 chọn YAML làm nguồn duy nhất của bản đồ thanh ghi, nhưng thư viện chuẩn Python không đọc được YAML. Kế hoạch
 (`07` §3, A1) yêu cầu test mô hình phủ ≥ 95 % dòng, cần công cụ đo độ phủ. ADR-011 chỉ liệt kê numpy, jsonschema,
 matplotlib cho Python.
 
-## Quyết định (đề xuất)
+## Quyết định
 - Thêm **PyYAML** (`yaml.safe_load`) cho `regs/gen.py`. Chỉ dùng lúc phát triển/CI để sinh và kiểm file; firmware,
   daemon và RTL không phụ thuộc (chúng dùng file đã sinh).
 - Thêm **coverage.py** chỉ cho CI/đo độ phủ test.
