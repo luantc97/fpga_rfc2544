@@ -145,3 +145,5 @@ Phần mềm tìm khối theo `/sys/class/uio/uioN/name`: `tp_regs` (có ngắt 
 neighbor + ICMP PTB trong user namespace) chạy xanh với IPv4, nhưng kernel của máy agent không có IPv6 nên phần NDP/ping6
 tự bỏ qua (test in rõ). Giảm: chạy lại `go test ./internal/slowpath` trên máy có IPv6 (CI hoặc board, Q-07), và E2E-4
 kiểm resolve IPv6 trên board.
+**→ ĐÃ ĐÓNG 04/12/2026:** CI GitHub (`a5-sw-hw`, kernel có IPv6) chạy xanh NDP hai chiều và ping6; lần chạy đầu tìm ra
+một lỗi ping IPv6 đã sửa. Trên board vẫn kiểm lại ở E2E-4.

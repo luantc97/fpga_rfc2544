@@ -14,7 +14,7 @@ Nhánh: `claude/project-thread-e2rqbm`. Phạm vi theo `docs/07` §3 hàng A5.
 | `internal/trial` | START → chờ BUSY/START_TB → DONE (ngắt + hỏi vòng), STOP, SNAPSHOT/CLEAR, đọc shadow | qua `sim` |
 | `internal/portmode` | Nơi duy nhất đổi mode; EEPROM SFF-8472/8636; auto (EEPROM → thử 10G → 1G), ghi đè, 40G cố định | unit + `sim` |
 | `internal/macdrv` | PG292/PG211: loopback PMA, MTU (offset chờ Q-21) | unit |
-| `internal/slowpath` | Service; Manager thật: netns tp1/tp2 có tên, TAP, cầu FrameIO↔TAP, resolve, ping, neighbor, ICMP PTB; driver FIFO PG080 | **kernel thật trong user namespace** (IPv4; IPv6 xem R-09); FIFO trên PG080 giả |
+| `internal/slowpath` | Service; Manager thật: netns tp1/tp2 có tên, TAP, cầu FrameIO↔TAP, resolve, ping, neighbor, ICMP PTB; driver FIFO PG080 | **kernel thật trong user namespace**: IPv4 ở máy agent, IPv4 + IPv6 trên CI GitHub (R-09 đã đóng); FIFO trên PG080 giả |
 | `internal/device` | Cài đặt C6 + thao tác quản trị cổng cho API, khóa toàn cục, theo dõi link/mode/module, selftest, lưu cấu hình cổng | qua `sim` |
 | `internal/sim` | Phần cứng mô phỏng mức thanh ghi (trial engine, snapshot, mode, module, loopback, chèn lỗi) + mô hình DUT tail-drop + slow path giả; `sim.NewSystem` | 20+ test: throughput, learning/no_path/PTB, b2b, recovery, chùm, broadcast, reset DUT, abort, lỗi cấu hình, khóa, neighbor đổi, selftest 10G/40G, mode 1G/10G, sự kiện |
 | `cmd/tphw` | Công cụ bring-up/chẩn đoán (info, ports, selftest, speed, reg; `-sim`) | build tĩnh arm64 |
@@ -25,8 +25,8 @@ path chạy trong tiến trình con nên không được tính).
 ## Đã chạy thật / chỉ phân tích / chờ board
 
 - Chạy thật: toàn bộ unit test; mô phỏng; slow path IPv4 với kernel Linux thật (TAP, netns, ARP, ping, neighbor, PTB);
-  build tĩnh `linux/arm64` (`CGO_ENABLED=0`).
-- Chưa chạy: slow path IPv6 (R-09); mọi thứ trên board: UIO thật, ngắt, FIFO PG080 thật, offset IP (Q-21), EEPROM qua
+  build tĩnh `linux/arm64` (`CGO_ENABLED=0`); NDP + ping6 trên CI (`.github/workflows/a5-sw-hw.yml`).
+- Chưa chạy: mọi thứ trên board: UIO thật, ngắt, FIFO PG080 thật, offset IP (Q-21), EEPROM qua
   I2C (Q-04 — chưa có cài đặt `ModuleIO` cho board), tên UIO (Q-22).
 - Mô hình DUT của `sim` là quy ước cho phần mềm (engine, API, web) chứ không phải mô phỏng RTL; E2E-3b (phần mềm điều
   khiển RTL qua "HAL qua socket") chỉ cần cài đặt thêm một `hal.HAL` nói chuyện với cầu nối của A4.
