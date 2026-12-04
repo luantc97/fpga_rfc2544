@@ -17,7 +17,9 @@ type Mismatch struct {
 	Got  string `json:"got"`
 }
 
-func (m Mismatch) String() string { return fmt.Sprintf("%s: tính lại %s, file ghi %s", m.Path, m.Want, m.Got) }
+func (m Mismatch) String() string {
+	return fmt.Sprintf("%s: tính lại %s, file ghi %s", m.Path, m.Want, m.Got)
+}
 
 type checker struct {
 	r   *result.Result

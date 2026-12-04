@@ -145,13 +145,13 @@ func MACLimitPct(ipSize int, dw int, portClkHz uint32, lineRateMbps uint32) floa
 		return 100
 	}
 	l := ipSize + 14
-	beats := (l + dw - 1) / dw
-	ifFPS := float64(portClkHz) / float64(beats)
-	lineFPS := MaxPPS(ipSize, lineRateMbps)
-	p := 100 * ifFPS / lineFPS
-	if p >= 100 {
+	beats := uint64((l + dw - 1) / dw)
+	wireBits := uint64(WireBytes(ipSize)) * 8
+	// Giới hạn khi số khung/s giao diện chở được (clk / beats) < số khung/s ở line rate; so bằng số nguyên.
+	if uint64(portClkHz)*wireBits >= uint64(lineRateMbps)*1000000*beats {
 		return 100
 	}
+	p := 100 * float64(portClkHz) * float64(wireBits) / (float64(lineRateMbps) * 1e6 * float64(beats))
 	return math.Floor(p*1000) / 1000
 }
 

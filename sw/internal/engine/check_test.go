@@ -51,11 +51,15 @@ func TestCheckDetectsTampering(t *testing.T) {
 	tamper := []func(r *result.Result){
 		func(r *result.Result) { x := 70.0; r.Results[0].Directions["p1_to_p2"].Verdict.MaxPassPct = &x },
 		func(r *result.Result) { r.Results[0].Directions["p1_to_p2"].Trials[3].Counters.RxPkts += 10 },
-		func(r *result.Result) { r.Results[0].Directions["p2_to_p1"].Trials[5].Pass = !r.Results[0].Directions["p2_to_p1"].Trials[5].Pass },
+		func(r *result.Result) {
+			r.Results[0].Directions["p2_to_p1"].Trials[5].Pass = !r.Results[0].Directions["p2_to_p1"].Trials[5].Pass
+		},
 		func(r *result.Result) { r.Results[1].Directions["p2_to_p1"].Verdict.Status = result.VerdictAtMax },
 		func(r *result.Result) { r.Summary[0].Status = result.VerdictBelowStart },
 		func(r *result.Result) { r.Results[0].Directions["p1_to_p2"].Trials[0].Derived.LossPct = 0.5 },
-		func(r *result.Result) { r.Results[0].Directions["p1_to_p2"].Verdict.Flags = []string{result.FlagUnstable} },
+		func(r *result.Result) {
+			r.Results[0].Directions["p1_to_p2"].Verdict.Flags = []string{result.FlagUnstable}
+		},
 	}
 	for i, f := range tamper {
 		c := cloneResult(r)

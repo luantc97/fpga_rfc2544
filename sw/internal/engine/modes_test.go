@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"encoding/json"
 	"math"
 	"testing"
@@ -291,7 +292,7 @@ func TestEstimateUpperBound(t *testing.T) {
 		h := fakehw.New(fakehw.Default10G(), clk)
 		var total time.Duration
 		e := New(h, cfg, Options{Clock: clk})
-		if _, err := e.Run(t.Context()); err != nil {
+		if _, err := e.Run(context.Background()); err != nil {
 			t.Fatal(err)
 		}
 		over := time.Duration(result.LearningS+result.DrainS+cfg.LearnWaitS+cfg.SettleS) * time.Second

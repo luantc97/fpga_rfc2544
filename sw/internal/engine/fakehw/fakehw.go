@@ -140,7 +140,7 @@ type HW struct {
 	// HoldDuration: lần thử có Duration bằng giá trị này thì RunTrial chặn tới hết Duration theo đồng hồ ảo hoặc tới
 	// khi ctx hủy (bài reset). 0 = không chặn.
 	HoldDuration time.Duration
-	trialIDs   uint8
+	trialIDs     uint8
 }
 
 type runState struct {

@@ -55,9 +55,7 @@ def mac_limited(ip_size, dw, clk, line):
     if dw <= 0 or clk == 0 or line == 0:
         return False
     beats = (ip_size + 14 + dw - 1) // dw
-    if_fps = clk / beats
-    line_fps = line * 1e6 / ((ip_size + 38) * 8)
-    return 100 * if_fps / line_fps < 100
+    return clk * (ip_size + 38) * 8 < line * 1000000 * beats
 
 
 def bcast_n(pct):
