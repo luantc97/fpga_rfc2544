@@ -12,3 +12,5 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y verilator
       - name: tp_mac_model (C3) self-test, DW 8 và 32
         run: make -C hw/tb/mac_model
+      - name: timebase, CDC, freqmeter, trial
+        run: make -C hw/tb/int
