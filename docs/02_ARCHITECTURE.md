@@ -121,8 +121,8 @@ Phân loại có điều kiện theo các byte đầu khung, **chốt ở EOP** 
 | # | Điều kiện | Loại | Đích |
 |---|---|---|---|
 | 1 | `tuser` báo lỗi ở beat cuối (FCS, khung lỗi) | `rx_err` | Bỏ (luôn) |
-| 2 | MAC đích ∉ {MAC cổng, broadcast, 4 multicast} | `mac_mismatch` | Bỏ hoặc Linux theo mask |
-| 3 | EtherType 0x8808 | `pause` (đếm `pause_rx`) | Bỏ |
+| 2 | EtherType 0x8808 (khung điều khiển MAC, gồm PAUSE), **bất kể MAC đích** | `pause` (đếm `pause_rx`) | Bỏ |
+| 3 | MAC đích ∉ {MAC cổng, broadcast, 4 multicast} | `mac_mismatch` | Bỏ hoặc Linux theo mask |
 | 4 | EtherType 0x0806 (ARP) | `ctrl` | Linux (luôn) |
 | 5 | IPv4 proto 1, hoặc IPv6 next header 58 | `ctrl` | Linux (luôn) |
 | 6 | IPv4 MF = 1 hoặc offset ≠ 0, hoặc IPv6 next header 44 | `frag` | Bỏ hoặc Linux theo mask |
@@ -167,6 +167,57 @@ loss_pct = 100 × lost / tx_pkts
 ```
 
 `lost < 0` → cờ `anomaly`.
+
+### 4.3 Quy tắc chi tiết (chuẩn hóa từ mô hình tham chiếu M1)
+
+Mô hình M1 phải chọn cụ thể các điểm dưới đây; chúng là một phần của spec. RTL và phần mềm làm đúng như vậy. Mã điểm
+giữ như `model/README.md` để tra chéo.
+
+Checker:
+
+| # | Quy tắc |
+|---|---|
+| C-1 | Sau CLEAR: `max_seq = SEQ_START − 1`, bitmap rỗng. Gói đầu mất → `gap`; về muộn sau đó → `late` |
+| C-2 | Bit i của bitmap = đã thấy `max_seq − i`, i = 0…63; `seq = max − 64` là `late_old` |
+| C-3 | Hiệu serial đúng bằng 2³¹ coi là âm (`late_old`) |
+| C-4 | `rx_bytes` = (độ dài khung AXIS − 14) của mọi gói tính vào `rx_pkts` (gồm `dup`, `payload_err`) |
+| C-5 | `rx_first_tb`, `rx_last_tb`, `iat_max` tính trên mọi gói tính vào `rx_pkts`; `iat_max` chỉ cập nhật khi lớn hơn hẳn |
+| C-6 | Latency âm kẹp 0, vẫn tính vào count/sum/histogram/jitter |
+| C-7 | `lat_min`, `lat_max`, `jit_max` bão hòa 2³²−1; `lat_sum`, `jit_sum` 64 bit không bão hòa; jitter tính trên latency chưa bão hòa |
+| C-8 | `lat_min` sau CLEAR = 0xFFFF_FFFF; phần mềm dựa vào `lat_count = 0` để biết chưa có mẫu |
+| C-9 | Jitter = \|lat(n) − lat(n−1)\| giữa hai gói good liên tiếp theo thứ tự nhận (gồm `late`, `late_old`); `jit_count = lat_count − 1` (khi `lat_count ≥ 1`) |
+| C-10 | Độ dài khung AXIS ≠ `IP total length + 14` (v6: `payload length + 54`) → `payload_err`; payload so với xorshift của seq trong gói, độ dài theo header |
+
+Classifier:
+
+| # | Quy tắc |
+|---|---|
+| L-1 | Hàng 8/8b chỉ áp khi phiên bản IP của khung = `PORT_CTRL.IP_VER` và IP đích = IP cổng; UDP khác → `other` |
+| L-2 | ARP, ICMP, ICMPv6 không xét IP đích: luôn `ctrl` → Linux (sau kiểm MAC đích) |
+| L-3 | IPv6 next header {0, 43, 50, 51, 60, 135, 139, 140, 253, 254} → `ip_opt`; 44 → `frag`; 58 → `ctrl` |
+| L-4 | IPv4 có version ≠ 4, gói IP cụt, khung VLAN, EtherType lạ → `other` |
+| L-5 | UDP đúng IP/port nhưng quá ngắn để có test header → `bad_magic` |
+| L-6 | `cls_test` đếm cả gói test broadcast (gói đó đồng thời tăng `bcast_rx`) |
+| L-7 | Khung EtherType 0x8808 đếm `pause_rx` trước khi kiểm MAC đích (hàng 2), để PAUSE gửi tới `01:80:c2:00:00:01` vẫn được đếm |
+
+TX (shaper, chèn lỗi, generator):
+
+| # | Quy tắc |
+|---|---|
+| T-1 | `inc` làm tròn gần nhất (nửa lên) |
+| T-2 | Mỗi chu kỳ: `credit = min(credit + inc, 2·wire)` rồi xét `credit ≥ wire`; chu kỳ `start_tb` không cộng (SOP đầu đúng ở `start_tb`) |
+| T-3 | Chèn lỗi chọn theo giá trị seq (`seq mod N = N − 1`), kể cả khi `SEQ_START ≠ 0` |
+| T-4 | Seq bị drop vẫn tính `tx_pkts` và `PKT_LIMIT`, không chiếm thời gian hay credit |
+| T-5 | Bản dup phát ngay sau bản gốc, có `tx_ts` và checksum của chính nó |
+| T-6 | Reorder (n, n+1) phát n+1 trước; nếu n là seq cuối theo `PKT_LIMIT` thì không đảo, không đếm |
+| T-7 | Corrupt lật bit 0 của byte payload đầu tiên, sau khi tính checksum |
+| T-8 | Không sinh seq mới sau `start_tb + DURATION`; cặp dup/reorder đang dở thì phát nốt |
+| T-9 | Seq chỉ được sinh ở chu kỳ có quyền phát, nên không có seq "đã sinh mà chưa phát" khi trial dừng |
+| T-10 | Khung broadcast chèn trước seq có chỉ số k·`BCAST_N` (k ≥ 1, đếm từ đầu trial), mang seq đó; không tính `tx_pkts`/`PKT_LIMIT`; không bị chèn lỗi; dùng credit shaper; tính vào `BURST_N` |
+| T-11 | Đầu mỗi `BURST_PERIOD` đặt lại bộ đếm khung của chùm; credit không đặt lại; mọi khung (gồm broadcast, dup) tính vào `BURST_N` |
+| T-12 | `phase2_tb` = tick đầu tiên ≥ `start_tb + PHASE2`; từ chu kỳ đó dùng `RATE2_INC` |
+| T-13 | Learning: gói đầu ở `start_tb`, sau đó mỗi `LEARN_INTERVAL`; seq từ `SEQ_START`; `trial_id` = 0; không shaper, không chèn lỗi, không broadcast |
+| T-14 | `tx_first_tb`, `tx_last_tb` = SOP khung test đầu/cuối (gồm dup, không gồm broadcast, learning) |
 
 ## 5. Timebase, trial, đo tần số
 

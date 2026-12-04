@@ -9,6 +9,9 @@ Quy ước:
 - Bộ đếm chỉ đọc từ **shadow** sau snapshot (§3.4): mọi giá trị trong một snapshot nhất quán.
 - Kiểu: RO chỉ đọc, RW đọc/ghi, WO chỉ ghi (đọc ra 0), W1C ghi 1 để xóa, RO+W1C thanh ghi RO có vài bit W1C.
 - Thanh ghi cấu hình cổng chỉ được ghi khi `TRIAL_STATUS.BUSY = 0`. Ghi khi bận → bỏ qua và set `PORT_STATUS.CFG_ERR`.
+- Giá trị reset: như ghi trong bảng; chỗ không ghi thì `IP_SIZE` = 64, `TRIAL_ID` = 1, `PORT_SPEED_REQ` = 10G (bản 10G) /
+  40G (bản 40G), `TRIAL_LEAD` = ⌈1 µs⌉ tick, `LEARN_INTERVAL` = `TB_FREQ_HZ / 1000`, `UDP_PORTS` = 50001/50000,
+  `TOS_TTL` = TTL 64, `PORT_CTRL.UDP_CSUM_V4` = 1, các thanh ghi cấu hình khác = 0.
 - Truy cập offset không có → đọc 0, ghi bỏ qua, không lỗi bus. Miền cổng không trả lời (không có clock) → `SLVERR` sau
   timeout 2048 chu kỳ `axil_clk`, không treo bus.
 
