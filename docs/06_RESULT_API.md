@@ -245,7 +245,7 @@ tputctl debug reg read|write <off> [val] | counters p1
 | Báo cáo RFC 2544 | Trang in được (PDF qua trình duyệt) theo định dạng RFC, ghi định nghĩa và giới hạn lý thuyết |
 | Bảo trì | Selftest, hiệu chuẩn, nhật ký sự kiện, tài khoản, mạng quản trị (quyền quản trị) |
 
-## 7. Bảo mật tối thiểu (ĐỀ XUẤT — chờ chủ dự án duyệt, ADR-010)
+## 7. Bảo mật tối thiểu (ADR-010, chấp nhận 04/12/2026)
 
 Bối cảnh: daemon nghe trên `eth0` để người dùng mở web từ mạng quản trị. Máy đo không nên mở cho bất kỳ ai trong mạng
 chạy bài đo hay đổi cấu hình.

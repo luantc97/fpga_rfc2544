@@ -51,7 +51,7 @@ Trong phạm vi:
 - **IPv4 và IPv6** ngay từ đầu (mỗi bài đo chạy một phiên bản IP).
 - **Mode 1G** của bản 10G.
 - **Giao diện web** là client của REST API + WebSocket; daemon nghe trên `eth0`. Có yêu cầu bảo mật tối thiểu
-  (`06_RESULT_API.md` §7, ADR-010, **chờ chủ dự án duyệt**).
+  (`06_RESULT_API.md` §7, ADR-010).
 - CLI `tputctl`, kết quả JSON/CSV, biểu đồ.
 
 Ngoài phạm vi v1 (thiết kế không được chặn đường):

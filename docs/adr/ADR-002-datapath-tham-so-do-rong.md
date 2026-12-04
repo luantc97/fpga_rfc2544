@@ -1,6 +1,6 @@
 # ADR-002 — Datapath tham số theo độ rộng, một khung mỗi beat
 
-Trạng thái: PROPOSED · Hợp đồng bị ảnh hưởng: C3
+Trạng thái: ACCEPTED (04/12/2026, chủ dự án đồng ý bộ tài liệu; ghi nhận mặc định, dễ xem lại) · Hợp đồng bị ảnh hưởng: C3
 
 ## Bối cảnh
 Bản 10G dùng AXI4-Stream 64 bit, bản 40G dùng 256 bit. Ở 256 bit, khung 64 B chỉ 2 beat: checksum phải có ngay chu kỳ

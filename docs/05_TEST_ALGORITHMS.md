@@ -100,6 +100,7 @@ với mỗi r tăng dần:
 quét mịn (khi step_fine ≠ null):
     F[d] = { last_pass[d] + k·step_fine | k ≥ 1 } ∩ (last_pass[d], first_fail[d])
     F = hợp các F[d], tăng dần; mỗi r: chạy, chiều d có r ∈ F[d] và chưa rớt mịn: đạt → last_pass[d] = r; rớt → chốt
+    bỏ qua mức r mà mọi chiều có r ∈ F[d] đều đã chốt (không chạy lần thử chỉ phục vụ chiều đã có kết luận)
 ```
 
 ### 4.3 Tìm nhị phân (`search = binary`)

@@ -1,6 +1,6 @@
 # ADR-013 — Seq 32 bit với số học serial, chịu quay vòng
 
-Trạng thái: PROPOSED · Hợp đồng bị ảnh hưởng: C1 (làm rõ, không đổi định dạng)
+Trạng thái: ACCEPTED (04/12/2026, chủ dự án đồng ý bộ tài liệu; ghi nhận mặc định, dễ xem lại) · Hợp đồng bị ảnh hưởng: C1 (làm rõ, không đổi định dạng)
 
 ## Bối cảnh
 Dự án cũ dựa vào "trial ≤ 300 s thì seq không quay vòng" (đúng ở 10G: 14,9 triệu khung/s × 300 s < 2³²). Ở 40G khung
