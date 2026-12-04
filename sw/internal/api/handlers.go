@@ -702,6 +702,10 @@ func (s *Server) operatorAck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.cfg.Engine.OperatorAck(r.Context(), req.Ack); err != nil {
+		if errors.Is(err, ErrNotFound) {
+			writeErr(w, http.StatusNotFound, CodeNotFound, "không có bài đo nào đang chờ người vận hành")
+			return
+		}
 		s.writeBackendErr(w, err)
 		return
 	}

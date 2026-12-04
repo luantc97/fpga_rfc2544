@@ -3,6 +3,7 @@ package apitest
 import (
 	"io"
 	"log"
+	"net/http"
 	"path/filepath"
 
 	"github.com/luantc97/fpga_rfc2544/sw/internal/api"
@@ -22,6 +23,7 @@ type Env struct {
 	Limiter       *auth.Limiter
 	Configs       *configstore.Store
 	AdminPassword string // mật khẩu ban đầu của admin (bắt đổi)
+	opts          Options
 }
 
 // Options chỉnh Env.
@@ -56,5 +58,13 @@ func NewEnv(dir string, o Options) (*Env, error) {
 		return nil, err
 	}
 	return &Env{Server: srv, Engine: eng, Device: dev, Hub: hub, Users: users, Sessions: sess, Limiter: lim, Configs: cs,
-		AdminPassword: pw}, nil
+		AdminPassword: pw, opts: o}, nil
+}
+
+// NewEnvWith dựng lại server của env với handler web khác (ví dụ thư mục web/ khi phát triển).
+func NewEnvWith(env *Env, web http.Handler) (*api.Server, error) {
+	return api.New(api.Config{Engine: env.Engine, Device: env.Device, Network: env.Device, Configs: env.Configs,
+		Hub: env.Hub, Users: env.Users, Sessions: env.Sessions, Limiter: env.Limiter, Audit: env.opts.Audit,
+		TLS: env.opts.TLS, Debug: env.opts.Debug, InsecureCookie: env.opts.InsecureCookie, Web: web,
+		Logger: log.New(io.Discard, "", 0)})
 }

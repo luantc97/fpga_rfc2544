@@ -289,9 +289,9 @@ func Marshal(f File) []byte {
 	return append(b, '\n')
 }
 
-var unsafeFileChars = regexp.MustCompile(`[^\p{L}\p{N}._ -]+`)
+var unsafeFileChars = regexp.MustCompile(`[\x00-\x1f\x7f/\\:*?"<>|]+`)
 
-// DownloadName trả tên file tải về `<tên>.tput.json` (bỏ ký tự không an toàn cho tên file).
+// DownloadName trả tên file tải về `<tên>.tput.json` (thay ký tự không dùng được trong tên file trên Windows/Linux).
 func DownloadName(name string) string {
 	n := strings.TrimSpace(unsafeFileChars.ReplaceAllString(name, "_"))
 	n = strings.Trim(n, ". ")
