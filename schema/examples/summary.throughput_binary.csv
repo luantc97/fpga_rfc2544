@@ -1,0 +1,5 @@
+test_id,variant,speed,ip_version,ip_size,frame_size,broadcast,direction,status,flags,max_pass_pct,l1_mbps,ip_mbps,fps,lat_avg_ns_at_max
+20261204-100000-throughput_binary,10g,10g,6,64,82,false,p1_to_p2,ok,,63.438,6343.8,3980.424,7774264.706,1408
+20261204-100000-throughput_binary,10g,10g,6,64,82,false,p2_to_p1,ok,,36.719,3671.9,2303.937,4499877.451,1472
+20261204-100000-throughput_binary,10g,10g,6,1500,1518,false,p1_to_p2,ok,,63.438,6343.8,6187.061,515588.427,1408
+20261204-100000-throughput_binary,10g,10g,6,1500,1518,false,p2_to_p1,ok,,36.719,3671.9,3581.177,298431.404,1472

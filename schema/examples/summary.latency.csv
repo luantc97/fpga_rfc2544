@@ -1,0 +1,3 @@
+test_id,variant,speed,ip_version,ip_size,frame_size,broadcast,direction,status,flags,max_pass_pct,l1_mbps,ip_mbps,fps,lat_avg_ns_at_max
+20261204-100000-latency,10g,10g,4,494,512,false,p1_to_p2,ok,,60,6000,5571.429,1409774.436,1408
+20261204-100000-latency,10g,10g,4,494,512,false,p2_to_p1,ok,,50,5000,4642.857,1174812.03,1472

@@ -1,0 +1,615 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tput.local/schema/test_config.schema.json",
+  "title": "Cấu hình bài đo (hợp đồng C5 v1.0, docs/05 §1)",
+  "description": "Ràng buộc chéo không diễn tả được bằng schema (kiểm ở engine và tools/ref/validate.py): rate.start ≤ rate.max; rate.step_fine < rate.step; giá trị % sau khi làm tròn 0,001 phải > 0 với step, step_fine, resolution_pct. Ràng buộc phụ thuộc thiết bị (cùng tốc độ dây, link, MAC next-hop) chỉ kiểm lúc chạy.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "profile": {
+      "enum": [
+        "basic",
+        "rfc2544"
+      ],
+      "default": "basic"
+    },
+    "mode": {
+      "enum": [
+        "throughput",
+        "latency",
+        "frame_loss",
+        "back_to_back",
+        "recovery",
+        "reset",
+        "burst"
+      ],
+      "default": "throughput"
+    },
+    "ip_version": {
+      "enum": [
+        4,
+        6
+      ],
+      "default": 4
+    },
+    "direction": {
+      "enum": [
+        "bidir",
+        "p1_to_p2",
+        "p2_to_p1"
+      ],
+      "default": "bidir"
+    },
+    "ip_sizes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 46,
+        "maximum": 1600
+      }
+    },
+    "frame_sizes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": {
+        "type": "integer",
+        "minimum": 64,
+        "maximum": 1618
+      }
+    },
+    "rate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 100
+        },
+        "step": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100
+        },
+        "max": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 100
+        },
+        "step_fine": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 100
+            }
+          ]
+        }
+      }
+    },
+    "trial_s": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 300
+    },
+    "loss_max_pct": {
+      "type": "number",
+      "minimum": 0,
+      "exclusiveMaximum": 100
+    },
+    "learn_wait_s": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10
+    },
+    "settle_s": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 60
+    },
+    "broadcast_pct": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 50
+    },
+    "throughput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "search": {
+          "enum": [
+            "linear",
+            "binary"
+          ]
+        },
+        "resolution_pct": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100
+        },
+        "search_trial_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        }
+      }
+    },
+    "latency": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "rate_from": {
+          "enum": [
+            "throughput",
+            "manual"
+          ]
+        },
+        "rate_pct": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 100
+            }
+          ]
+        },
+        "repeats": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "latency_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600
+        },
+        "dut_type": {
+          "enum": [
+            "store_and_forward",
+            "bit_forwarding"
+          ]
+        }
+      }
+    },
+    "frame_loss": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {}
+    },
+    "back_to_back": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "b2b_max_s": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 60
+        },
+        "repeats": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "resolution_frames": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1099511627776
+            }
+          ]
+        }
+      }
+    },
+    "recovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "throughput_pct": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 100
+            }
+          ]
+        },
+        "overload_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "recover_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 300
+        },
+        "repeats": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      }
+    },
+    "reset": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "throughput_pct": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "number",
+              "minimum": 0.001,
+              "maximum": 100
+            }
+          ]
+        },
+        "reset_types": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "hardware",
+              "software",
+              "power"
+            ]
+          }
+        },
+        "reset_timeout_s": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 3600
+        },
+        "stable_s": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        }
+      }
+    },
+    "burst": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "burst_sizes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          }
+        },
+        "burst_max_period_us": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000000
+        },
+        "resolution_pct": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "not": {
+        "required": [
+          "ip_sizes",
+          "frame_sizes"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "ip_version": {
+            "const": 6
+          }
+        },
+        "required": [
+          "ip_version"
+        ]
+      },
+      "then": {
+        "properties": {
+          "ip_sizes": {
+            "items": {
+              "minimum": 64
+            }
+          },
+          "frame_sizes": {
+            "items": {
+              "minimum": 82
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "not": {
+          "properties": {
+            "profile": {
+              "const": "rfc2544"
+            }
+          },
+          "required": [
+            "profile"
+          ]
+        }
+      },
+      "then": {
+        "anyOf": [
+          {
+            "required": [
+              "ip_sizes"
+            ]
+          },
+          {
+            "required": [
+              "frame_sizes"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "if": {
+        "not": {
+          "properties": {
+            "profile": {
+              "const": "rfc2544"
+            }
+          },
+          "required": [
+            "profile"
+          ]
+        }
+      },
+      "then": {
+        "properties": {
+          "rate": {
+            "required": [
+              "start",
+              "step"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "allOf": [
+          {
+            "not": {
+              "properties": {
+                "profile": {
+                  "const": "rfc2544"
+                }
+              },
+              "required": [
+                "profile"
+              ]
+            }
+          },
+          {
+            "anyOf": [
+              {
+                "not": {
+                  "required": [
+                    "mode"
+                  ]
+                }
+              },
+              {
+                "properties": {
+                  "mode": {
+                    "enum": [
+                      "throughput",
+                      "frame_loss"
+                    ]
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              },
+              {
+                "properties": {
+                  "mode": {
+                    "const": "latency"
+                  },
+                  "latency": {
+                    "not": {
+                      "properties": {
+                        "rate_from": {
+                          "const": "manual"
+                        }
+                      },
+                      "required": [
+                        "rate_from"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              },
+              {
+                "properties": {
+                  "mode": {
+                    "const": "recovery"
+                  },
+                  "recovery": {
+                    "not": {
+                      "properties": {
+                        "throughput_pct": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "throughput_pct"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              },
+              {
+                "properties": {
+                  "mode": {
+                    "const": "reset"
+                  },
+                  "reset": {
+                    "not": {
+                      "properties": {
+                        "throughput_pct": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "throughput_pct"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "mode"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "then": {
+        "required": [
+          "rate"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "frame_loss"
+          }
+        },
+        "required": [
+          "mode"
+        ]
+      },
+      "then": {
+        "properties": {
+          "rate": {
+            "properties": {
+              "step": {
+                "maximum": 10
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "latency"
+          },
+          "profile": {
+            "const": "rfc2544"
+          }
+        },
+        "required": [
+          "mode",
+          "profile"
+        ]
+      },
+      "then": {
+        "properties": {
+          "latency": {
+            "properties": {
+              "repeats": {
+                "minimum": 20
+              },
+              "latency_s": {
+                "minimum": 120
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "mode": {
+            "const": "latency"
+          },
+          "latency": {
+            "properties": {
+              "rate_from": {
+                "const": "manual"
+              }
+            },
+            "required": [
+              "rate_from"
+            ]
+          }
+        },
+        "required": [
+          "mode",
+          "latency"
+        ]
+      },
+      "then": {
+        "properties": {
+          "latency": {
+            "required": [
+              "rate_pct"
+            ],
+            "properties": {
+              "rate_pct": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

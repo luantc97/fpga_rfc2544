@@ -1,0 +1,3 @@
+test_id,variant,speed,ip_version,ip_size,frame_size,broadcast,direction,status,flags,max_pass_pct,l1_mbps,ip_mbps,fps,lat_avg_ns_at_max
+20261204-100000-frame_loss,10g,10g,4,46,64,false,p1_to_p2,not_measured,,,,,,
+20261204-100000-frame_loss,10g,10g,4,46,64,false,p2_to_p1,not_measured,,,,,,
