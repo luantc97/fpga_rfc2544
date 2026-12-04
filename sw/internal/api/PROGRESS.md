@@ -4,7 +4,7 @@ Cập nhật: 2026-12-04.
 
 ## Đã xong (chạy thật, test tự động xanh)
 
-- REST API mọi endpoint `06` §4 + bổ sung ADR-015 (chờ duyệt, Q-17); WebSocket `06` §5 có lấy bù theo `seq`.
+- REST API mọi endpoint `06` §4 (C4 v1.1, ADR-015 đã duyệt); WebSocket `06` §5 có lấy bù theo `seq`.
 - Đăng nhập, 3 vai trò, HTTPS tự ký, cookie an toàn, CSRF, khóa đăng nhập, token, socket Unix chỉ root, kiểm toán,
   `/debug` chỉ khi `--debug`: SEC-01…11 mỗi mục có test (bảng trong `README.md`).
 - Kho cấu hình đã lưu: lưu, liệt kê, tìm, sửa, đổi tên, xóa, tải về, tải lên (multipart hoặc JSON thô, file đầy đủ
@@ -23,5 +23,5 @@ Cập nhật: 2026-12-04.
 
 ## Chờ
 
-- Q-17/ADR-015 (chủ dự án), Q-18…Q-22 (A0/A5/A6/A8).
+- Q-18…Q-22 (A0/A5/A6/A8).
 - AC-18/AC-20/AC-25 phần "trên board": cần tputd thật và board (M4).

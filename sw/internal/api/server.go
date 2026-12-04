@@ -144,7 +144,7 @@ type APIError struct {
 	Fields  []FieldError `json:"fields,omitempty"`
 }
 
-// Mã lỗi. Bảy mã đầu có trong `06` §4; các mã sau là phần bổ sung đề xuất (docs/09 Q-17).
+// Mã lỗi. Bảy mã đầu có từ C4 v1.0; các mã sau thêm ở v1.1 (ADR-015).
 const (
 	CodeInvalidConfig  = "invalid_config"
 	CodeBusy           = "busy"

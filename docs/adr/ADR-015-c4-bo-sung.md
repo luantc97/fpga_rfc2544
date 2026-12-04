@@ -1,6 +1,6 @@
 # ADR-015 — Bổ sung hợp đồng C4 lên v1.1 (những gì cài đặt A7 cần mà `06` §4–5 chưa ghi)
 
-Trạng thái: PROPOSED · Ngày: 2026-12-04 · Hợp đồng bị ảnh hưởng: C4 (v1.0 → v1.1) · Agent bị ảnh hưởng: A7 (chủ), A8
+Trạng thái: ACCEPTED (04/12/2026, chủ dự án duyệt, Q-17) · Ngày: 2026-12-04 · Hợp đồng bị ảnh hưởng: C4 (v1.0 → v1.1) · Agent bị ảnh hưởng: A7 (chủ), A8
 (web), A5 (nối daemon), A0 (E2E)
 
 ## Bối cảnh
@@ -10,7 +10,7 @@ cần endpoint hay mã lỗi mà bảng `06` §4 chưa liệt kê. Mọi bổ su
 viết theo v1.0 vẫn chạy. Đã cài đặt và test trên nhánh A7 theo phương án đề xuất (CLAUDE.md §2: làm tiếp theo phương án đề
 xuất trong khi chờ duyệt); `schema/openapi.yaml` ghi các mục này với chú thích "bổ sung (Q-17)".
 
-## Quyết định (đề xuất)
+## Quyết định
 
 1. **Mã lỗi thêm** (ngoài 7 mã của `06` §4):
    `bad_request` (400, thân yêu cầu sai không phải cấu hình bài đo), `conflict` (409, trùng tên cấu hình; xóa/hạ quyền

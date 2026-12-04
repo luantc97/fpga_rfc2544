@@ -1,6 +1,6 @@
 # 06 — Kết quả, API, CLI, web, bảo mật (hợp đồng C4, C5)
 
-Phiên bản hợp đồng: **C4 v1.0** (REST + WebSocket, §4–5), **C5 v1.0** (kết quả và cấu hình, §1–3).
+Phiên bản hợp đồng: **C4 v1.1** (REST + WebSocket, §4–5; v1.1 theo ADR-015), **C5 v1.0** (kết quả và cấu hình, §1–3).
 Bản máy đọc được: `schema/openapi.yaml`, `schema/test_config.schema.json`, `schema/saved_config.schema.json`,
 `schema/result.schema.json`
 (JSON Schema 2020-12, `$id` là URI tuyệt đối, ví dụ `https://tput.local/schema/result.schema.json`). Tạo ở Phase 1,
@@ -124,14 +124,18 @@ jit_avg_ns,jit_max_ns,verdict_status,max_pass_pct
 ## 4. REST API (C4)
 
 Gốc `/api/v1`, JSON. Lỗi: `{"error": {"code": "...", "message": "...", "fields": [{"path": "...", "message": "..."}]}}`.
-Mã lỗi: `invalid_config`, `busy` (409), `not_found`, `link_down`, `unauthorized` (401), `forbidden` (403), `hw_error`.
+Mã lỗi: `invalid_config`, `busy` (409), `not_found`, `link_down`, `unauthorized` (401), `forbidden` (403), `hw_error`;
+từ v1.1 (ADR-015): `bad_request` (400), `conflict` (409, trùng tên, admin cuối), `too_large` (413), `locked` (429 +
+`Retry-After`), `password_change_required` (403), `read_only` (403, mẫu có sẵn), `internal` (500). Đường dẫn trong
+`fields` là JSON Pointer (`/config/rate/start`).
 
 | Method | Path | Quyền | Mô tả |
 |---|---|---|---|
 | POST | `/auth/login` | — | Đăng nhập, trả cookie phiên (§7) |
 | POST | `/auth/logout` | xem | |
+| GET | `/auth/me` | xem | Người đang gọi, vai trò, có phải đổi mật khẩu không (v1.1) |
 | PUT | `/auth/password` | xem | Đổi mật khẩu của chính mình |
-| GET | `/status` | xem | Phiên bản, bản, link, mode, bài đo hiện tại, cảnh báo |
+| GET | `/status` | xem | Phiên bản, bản, link, mode, bài đo hiện tại, cảnh báo, `last_event_seq` |
 | GET | `/ports` | xem | Cấu hình và trạng thái 2 cổng (gồm mode, module) |
 | PUT | `/ports/{p1\|p2}` | vận hành | MAC, IPv4/IPv6, gateway |
 | PUT | `/ports/{p}/speed` | vận hành | `{"speed": "auto" \| "10g" \| "1g"}` (bản 10G); 409 nếu đang bận |
@@ -150,15 +154,19 @@ Mã lỗi: `invalid_config`, `busy` (409), `not_found`, `link_down`, `unauthoriz
 | POST | `/tests/validate` | xem | Kiểm cấu hình, trả mọi lỗi và `estimate_s` |
 | POST | `/tests` | vận hành | Bắt đầu bài đo từ cấu hình trong thân yêu cầu hoặc `{"config_id": "..."}`; 409 nếu đang bận |
 | GET | `/tests` | xem | Danh sách kết quả đã lưu |
-| GET | `/tests/{id}` | xem | Trạng thái + kết quả tới hiện tại |
+| GET | `/tests/{id}` | xem | Trạng thái + kết quả tới hiện tại (`id` = `current`: bài đang chạy) |
 | GET | `/tests/{id}/result.json`, `/result.csv`, `/summary.csv` | xem | Tải file |
-| DELETE | `/tests/{id}` | vận hành | Đang chạy thì abort; xong thì xóa |
+| DELETE | `/tests/{id}` | vận hành | Đang chạy thì abort (202); xong thì xóa (204) |
 | POST | `/tests/current/operator` | vận hành | `{"ack": "reset_done" \| "skip"}` |
 | GET/POST | `/calibration` | xem / vận hành | Xem / chạy hiệu chuẩn |
 | POST | `/selftest` | vận hành | Selftest (loopback PMA + chèn lỗi) |
 | GET | `/events?since=<n>` | xem | Sự kiện gần nhất có số thứ tự (để lấy bù khi mất WebSocket) |
 | GET | `/ws` | xem | WebSocket sự kiện |
 | GET/PUT | `/users`, `/users/{name}` | quản trị | Quản lý tài khoản |
+| DELETE | `/users/{name}` | quản trị | Xóa tài khoản (không xóa được admin cuối) (v1.1) |
+| GET/POST | `/tokens` | quản trị | Liệt kê / tạo token API cho CLI từ xa (SEC-07) (v1.1) |
+| DELETE | `/tokens/{id}` | quản trị | Thu hồi token (v1.1) |
+| GET/PUT | `/system/tls` | quản trị | Xem chứng chỉ; tải chứng chỉ riêng lên hoặc sinh lại tự ký (SEC-01) (v1.1) |
 | GET/PUT | `/system/network` | quản trị | Địa chỉ `eth0`, cổng nghe, bật/tắt HTTP |
 | GET/PUT | `/debug/reg/{offset}` | quản trị | Chỉ khi daemon chạy `--debug` |
 
@@ -193,7 +201,9 @@ File tải về / tải lên (theo `schema/saved_config.schema.json`, thuộc C5
 ## 5. WebSocket (C4)
 
 Bản tin: `{"seq": n, "type": "...", "t": "<RFC 3339>", "data": {...}}`. `seq` tăng dần; vòng đệm ≥ 4096 sự kiện;
-client kết nối lại thì gọi `GET /events?since=<seq cuối>` để lấy bù.
+client kết nối lại thì gọi `GET /events?since=<seq cuối>` (trả `{events, last_seq, truncated}`) hoặc mở lại
+`GET /ws?since=<seq cuối>` để lấy bù; nếu sự kiện cần đã rơi khỏi vòng đệm, bản tin WebSocket đầu tiên là
+`{"seq": 0, "type": "resync"}` (v1.1).
 
 `type` ∈ `test_started`, `size_started`, `probe_done`, `trial_started`, `trial_progress` (mỗi 1 s: số đếm tạm),
 `trial_done`, `size_done`, `test_done`, `link_change`, `speed_change`, `module_change`, `neighbor_change`, `warning`,

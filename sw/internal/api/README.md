@@ -1,6 +1,6 @@
 # A7 — REST API + WebSocket (C4), kho cấu hình, CLI
 
-Hợp đồng: C4 (`docs/06_RESULT_API.md` §4–5, §7; bản máy đọc `schema/openapi.yaml`); đề xuất bổ sung v1.1 ở
+Hợp đồng: C4 (`docs/06_RESULT_API.md` §4–5, §7; bản máy đọc `schema/openapi.yaml`); bổ sung v1.1 (đã duyệt) ở
 `docs/adr/ADR-015-c4-bo-sung.md` (Q-17).
 
 ## Gói

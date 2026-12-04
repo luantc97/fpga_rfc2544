@@ -118,6 +118,7 @@ Cài đặt cần thêm vài thứ `06` §4 chưa ghi: 7 mã lỗi (`conflict`, 
 `/tokens` (SEC-07), `/system/tls` (SEC-01), và vài làm rõ (`/tests/current`, `resync` trên WebSocket, JSON Pointer cho
 đường dẫn lỗi). Chỉ thêm, không đổi gì đã có. Chi tiết: `docs/adr/ADR-015-c4-bo-sung.md`.
 Đề xuất: đồng ý; A7 đã cài đặt và test theo phương án này.
+**→ ĐÃ TRẢ LỜI 04/12/2026:** Chủ dự án đồng ý (ADR-015 ACCEPTED); C4 lên v1.1, `06` §4–5 đã cập nhật.
 
 **Q-18 — Ranh giới Go giữa API và engine/daemon chưa có hợp đồng** · A0 · trước M3
 C6 chỉ phủ thao tác lớp phần cứng cho engine. API cần gọi engine (bắt đầu, dừng, xác nhận người vận hành, kiểm cấu hình,

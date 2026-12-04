@@ -15,7 +15,7 @@ import (
 )
 
 // ContractVersion là phiên bản hợp đồng C4 mà gói này cài đặt.
-const ContractVersion = "1.0"
+const ContractVersion = "1.1"
 
 // Lỗi chuẩn. Cài đặt của Engine/Device trả (hoặc bọc bằng %w) các lỗi này để API chọn mã HTTP và mã lỗi đúng `06` §4.
 var (

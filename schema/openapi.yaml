@@ -1,10 +1,10 @@
 # Hợp đồng C4 — REST API + WebSocket của tputd (docs/06_RESULT_API.md §4–5, §7).
 # Chủ sở hữu: A7. Nguồn thật là tài liệu 06; file này phải khớp nó (test sw/internal/api/openapi_test.go đối chiếu với
-# các route mà server đăng ký). Các mục ghi "bổ sung (Q-17)" chưa có trong 06 và chờ duyệt.
+# các route mà server đăng ký). Các mục ghi "bổ sung (Q-17)" là phần v1.1 theo ADR-015 (đã duyệt 04/12/2026).
 openapi: 3.1.0
 info:
   title: tputd API
-  version: "1.0"
+  version: "1.1"
   description: |
     API điều khiển duy nhất của máy đo RFC 2544 (REQ-081). Web và tputctl là client.
     Xác thực: cookie phiên `tput_session` (sau POST /auth/login) hoặc `Authorization: Bearer <token>`.
