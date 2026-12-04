@@ -10,6 +10,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+
+	"github.com/luantc97/fpga_rfc2544/sw/internal/configstore"
 )
 
 // ContractVersion là phiên bản hợp đồng C4 mà gói này cài đặt.
@@ -63,12 +65,12 @@ type Validation struct {
 
 // TestInfo là một dòng trong danh sách kết quả (GET /tests) và phần trạng thái của bài đo đang chạy.
 type TestInfo struct {
-	ID         string `json:"id"`
-	Name       string `json:"name"`
-	Mode       string `json:"mode"`
-	Status     string `json:"status"` // running, waiting_operator, completed, aborted, error
-	StartedAt  string `json:"started_at"`
-	FinishedAt string `json:"finished_at,omitempty"`
+	ID         string  `json:"id"`
+	Name       string  `json:"name"`
+	Mode       string  `json:"mode"`
+	Status     string  `json:"status"` // running, waiting_operator, completed, aborted, error
+	StartedAt  string  `json:"started_at"`
+	FinishedAt string  `json:"finished_at,omitempty"`
 	EstimateS  float64 `json:"estimate_s,omitempty"`
 }
 
@@ -126,24 +128,24 @@ type PortModule struct {
 
 // Port là cấu hình + trạng thái một cổng đo (GET /ports, PUT /ports/{p}).
 type Port struct {
-	Name          string     `json:"name"` // "p1" | "p2"
-	MAC           string     `json:"mac"`
-	IPv4          string     `json:"ipv4"` // dạng CIDR, "" nếu chưa đặt
-	GW4           string     `json:"gw4"`
-	IPv6          string     `json:"ipv6"`
-	GW6           string     `json:"gw6"`
-	NextHopMAC4   string     `json:"next_hop_mac4"` // MAC next-hop đã apply xuống phần cứng cho IPv4, "" nếu chưa
-	NextHopMAC6   string     `json:"next_hop_mac6"`
-	NextHopSrc4   string     `json:"next_hop_source4"` // "resolved" | "manual" | ""
-	NextHopSrc6   string     `json:"next_hop_source6"`
-	Link          string     `json:"link"`         // "up" | "down"
-	SpeedSetting  string     `json:"speed_setting"` // "auto" | "10g" | "1g" | "40g"
-	Speed         string     `json:"speed"`         // tốc độ đang chạy: "1g" | "10g" | "40g" | ""
-	SpeedSource   string     `json:"speed_source"`  // "eeprom" | "probe" | "manual" | "fixed"
-	LineRateMbps  float64    `json:"line_rate_mbps"`
-	PortClkHz     uint64     `json:"port_clk_hz"`
-	TxClkMeasHz   uint64     `json:"tx_clk_meas_hz"`
-	Module        PortModule `json:"module"`
+	Name         string     `json:"name"` // "p1" | "p2"
+	MAC          string     `json:"mac"`
+	IPv4         string     `json:"ipv4"` // dạng CIDR, "" nếu chưa đặt
+	GW4          string     `json:"gw4"`
+	IPv6         string     `json:"ipv6"`
+	GW6          string     `json:"gw6"`
+	NextHopMAC4  string     `json:"next_hop_mac4"` // MAC next-hop đã apply xuống phần cứng cho IPv4, "" nếu chưa
+	NextHopMAC6  string     `json:"next_hop_mac6"`
+	NextHopSrc4  string     `json:"next_hop_source4"` // "resolved" | "manual" | ""
+	NextHopSrc6  string     `json:"next_hop_source6"`
+	Link         string     `json:"link"`          // "up" | "down"
+	SpeedSetting string     `json:"speed_setting"` // "auto" | "10g" | "1g" | "40g"
+	Speed        string     `json:"speed"`         // tốc độ đang chạy: "1g" | "10g" | "40g" | ""
+	SpeedSource  string     `json:"speed_source"`  // "eeprom" | "probe" | "manual" | "fixed"
+	LineRateMbps float64    `json:"line_rate_mbps"`
+	PortClkHz    uint64     `json:"port_clk_hz"`
+	TxClkMeasHz  uint64     `json:"tx_clk_meas_hz"`
+	Module       PortModule `json:"module"`
 }
 
 // PortConfig là thân PUT /ports/{p}. Trường nil = giữ nguyên.
@@ -203,6 +205,13 @@ type NetworkConfig struct {
 	HTTPEnabled bool   `json:"http_enabled"` // true = cổng HTTP chỉ chuyển hướng sang HTTPS
 }
 
+// Network là cấu hình mạng quản trị (GET/PUT /system/network). Không thuộc lớp phần cứng (A5); cài đặt mặc định là
+// FileNetwork (lưu file, daemon áp dụng cổng nghe khi khởi động lại).
+type Network interface {
+	Network(ctx context.Context) (NetworkConfig, error)
+	SetNetwork(ctx context.Context, cfg NetworkConfig) (NetworkConfig, error)
+}
+
 // Device là phần API cần từ lớp phần cứng / slow path / mode cổng (A5). Mọi p là "p1" hoặc "p2".
 type Device interface {
 	Info(ctx context.Context) (DeviceInfo, error)
@@ -218,10 +227,23 @@ type Device interface {
 	// Warnings là các cảnh báo hiện hành cho /status (clock lệch, module lạ, …).
 	Warnings(ctx context.Context) []string
 
-	Network(ctx context.Context) (NetworkConfig, error)
-	SetNetwork(ctx context.Context, cfg NetworkConfig) (NetworkConfig, error)
-
 	// ReadReg / WriteReg chỉ dùng cho /debug/reg khi daemon chạy --debug.
 	ReadReg(ctx context.Context, offset uint32) (uint32, error)
 	WriteReg(ctx context.Context, offset, value uint32) error
+}
+
+// ConfigValidator nối Engine.Validate (chế độ ValidatePortable) thành Validator của configstore, dùng khi lưu và tải
+// lên cấu hình (`06` §4.1).
+func ConfigValidator(e Engine) func(ctx context.Context, cfg json.RawMessage) ([]configstore.FieldError, []string, error) {
+	return func(ctx context.Context, cfg json.RawMessage) ([]configstore.FieldError, []string, error) {
+		v, err := e.Validate(ctx, cfg, ValidatePortable)
+		if err != nil {
+			return nil, nil, err
+		}
+		out := make([]configstore.FieldError, len(v.Errors))
+		for i, f := range v.Errors {
+			out[i] = configstore.FieldError(f)
+		}
+		return out, v.Warnings, nil
+	}
 }

@@ -1,0 +1,19 @@
+{
+  "name": "Mẫu RFC 2544 — frame loss",
+  "description": "Frame loss rate (RFC 2544 §26.3), từ 100 % xuống, bước 10 %",
+  "config": {
+    "name": "Mẫu RFC 2544 — frame loss",
+    "profile": "rfc2544",
+    "ip_version": 4,
+    "direction": "bidir",
+    "frame_sizes": [64, 128, 256, 512, 1024, 1280, 1518],
+    "mode": "frame_loss",
+    "rate": { "start": 10, "step": 10, "max": 100, "step_fine": null },
+    "trial_s": 60,
+    "loss_max_pct": 0,
+    "learn_wait_s": 2,
+    "settle_s": 5,
+    "broadcast_pct": 0,
+    "frame_loss": {}
+  }
+}
