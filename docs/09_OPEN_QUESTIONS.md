@@ -356,6 +356,31 @@ thuộc hơn và không phải vendor thêm. Nếu muốn dùng thư viện thì
   này cùng cmd/tputd.
 - SEC-11: `auth.Store.ResetAdmin` đã có; cần lệnh `tputd --reset-admin-password` (A5, cmd/tputd). Trên thiết bị, root
   cũng làm được bằng `tputctl user passwd admin` qua socket Unix.
+
+## 11. Câu hỏi phát sinh khi làm M2 — A8 (web)
+
+**Q-54 — Dữ liệu (`data`) của từng loại sự kiện WebSocket chưa có trong hợp đồng C4** · A0, A7, A6 · trước M3
+`06` §5 và `schema/openapi.yaml` chỉ liệt kê `type`; `data` là `object` tự do. Web cần vài trường để hiện trạng thái tức
+thời (kích thước, pha, mức tải, số đếm tạm, kiểu reset và thời gian chờ của `operator_action`). Bản giả `apitest` và
+engine A6 hiện khác nhau: ví dụ `trial_started.rate_pct` là số ở bản giả nhưng là map theo chiều ở engine,
+`trial_progress.tx_pkts` là số ở bản giả nhưng là map theo cổng ở engine.
+Đề xuất: ghi `data` của mỗi `type` vào C4 (một ADR, lên v1.2), theo đúng những gì engine A6 đang phát, và sửa bản giả
+cho khớp. Trong lúc chờ, web (A8) đọc mềm dẻo cả hai dạng (`web/js/events.js`: `sumMaybe`, `rateText`) và **chỉ dùng sự
+kiện để báo tức thời**; mọi số liệu kết luận lấy từ `GET /tests/current` / `GET /tests/{id}` (C5), không từ sự kiện.
+
+**Q-55 — Playwright cho test trình duyệt của web** · A0 / chủ dự án xác nhận · trước khi ghép A8
+`07` ghi A8 test bằng Playwright, nhưng ADR-011 không liệt kê thư viện test JS. Đề xuất (đã làm): Playwright chỉ là
+công cụ test, không nằm trong web chạy trên máy đo, không vendor vào repo; CI (`a8-web.yml`) cài `playwright` bản cố
+định vào thư mục tạm. Test đơn vị JS dùng `node --test` (có sẵn trong Node), không thêm thư viện. Nếu cần chính thức thì
+bổ sung một dòng vào ADR-011.
+
+**Q-56 — Test web chạy với `tput-apimock`, chưa với `tputd -sim`** · A0 · ở E2E-2b
+`07` ghi A8 chạy với `tputd -sim`; daemon đó đang được nối ở luồng khác nên A8 tự kiểm với `tput-apimock` (API thật
+của A7 trên engine/thiết bị giả). Bộ kiểm hợp lệ của bản giả đơn giản hơn engine thật (ví dụ không bắt `trial_s = 0`),
+và kết quả giả không có số liệu, nên trang kết quả được kiểm bằng các `schema/examples/result.*.json` (C5) cho đủ 9 mẫu.
+Đề xuất: khi có `tputd -sim`, chạy lại `web/tests/e2e/run.mjs` với nó trong E2E-2b (harness chỉ cần đổi lệnh khởi
+động server, xem `web/README.md`).
+
 **→ Một phần (A0, 07/12/2026):** `tputd -reset-admin-password` đã có (in mật khẩu mới, bắt đổi ở lần đăng nhập đầu).
 Hook áp địa chỉ `eth0` vẫn chưa làm.
 
