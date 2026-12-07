@@ -380,3 +380,32 @@ của A7 trên engine/thiết bị giả). Bộ kiểm hợp lệ của bản gi
 và kết quả giả không có số liệu, nên trang kết quả được kiểm bằng các `schema/examples/result.*.json` (C5) cho đủ 9 mẫu.
 Đề xuất: khi có `tputd -sim`, chạy lại `web/tests/e2e/run.mjs` với nó trong E2E-2b (harness chỉ cần đổi lệnh khởi
 động server, xem `web/README.md`).
+
+**→ Một phần (A0, 07/12/2026):** `tputd -reset-admin-password` đã có (in mật khẩu mới, bắt đổi ở lần đăng nhập đầu).
+Hook áp địa chỉ `eth0` vẫn chưa làm.
+
+## 12. Câu hỏi phát sinh khi ghép tputd và chạy E2E-2b — A0
+
+Báo cáo: `docs/gates/E2E-2b_REPORT.md`.
+
+**Q-57 — Giờ trong kết quả ở chế độ mô phỏng chạy nhanh 1000 lần** · A5, A6 · trước khi web hiển thị lịch sử
+Engine dùng chung đồng hồ với `sim` (bắt buộc, vì độ dài trial, drain, chờ ổn định tính theo đồng hồ đó), nên
+`started_at`, `finished_at` và id bài đo ở `tputd -sim` chạy trước giờ thật (một bài 10 phút mô phỏng ghi kết thúc 10
+phút sau dù chỉ mất 0,6 s). Kết quả có `simulated: true`. Trên board không bị.
+Đề xuất: chấp nhận cho mô phỏng; web không coi giờ "trong tương lai" là lỗi. Nếu muốn đúng giờ thật thì engine tách
+đồng hồ đo (Sleep/After) khỏi đồng hồ ghi giờ (Now cho nhãn thời gian), sửa trong A6.
+
+**Q-58 — Ba chi tiết của mô hình `sim`** · A5 · không chặn
+- Latency: `lat_min_ns` = `lat_max_ns` = 3 001,6 ns nhưng `lat_avg_ns` = 3 000 ns (min lớn hơn trung bình), do min/max
+  làm tròn lên một tick 6,4 ns còn tổng thì không. Phần cứng thật không thể như vậy. Đề xuất: làm tròn cùng một kiểu.
+- Hiệu chuẩn: `sim` không có trạng thái "cáp thẳng", nên `tputctl calibrate` đo cả độ trễ DUT (offset 3 001,6 ns) và sau
+  đó latency mô phỏng ra ≈ 0. Đề xuất: hiệu chuẩn ở `sim` coi như cáp thẳng (bỏ DUT), hoặc ghi rõ trong hướng dẫn.
+- Ngay sau khởi động `speed_source` là `probe` dù EEPROM module đọc được; chỉ thành `eeprom` sau một lần
+  `port speed auto`. Đề xuất: lúc khởi động cũng chọn nguồn theo EEPROM như khi đặt `auto`.
+
+**R-12 — `GET /status` sao chép toàn bộ kết quả đang chạy mỗi lần gọi** · A6
+`engine.Service.Current` gọi `Engine.Snapshot`, sao chép sâu cả kết quả (qua JSON) chỉ để lấy id/tên/trạng thái. Đo
+bằng pprof khi test E2E hỏi `/status` mỗi 20 ms: khoảng một nửa CPU của cả tiến trình nằm ở `Snapshot`/`cloneResult`.
+Ở `sim` (thời gian nhanh 1000 lần) mỗi ms engine chậm đi là 1 s mô phỏng; trên board không sai kết quả nhưng tốn CPU
+A53 khi kết quả lớn và web hỏi thường xuyên. Giảm tạm: test E2E hỏi mỗi 100 ms.
+Đề xuất: Service giữ sẵn `result.Entry` của bài đang chạy, cập nhật ở `onUpdate`.
