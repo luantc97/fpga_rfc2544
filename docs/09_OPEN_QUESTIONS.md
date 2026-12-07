@@ -147,6 +147,7 @@ tự bỏ qua (test in rõ). Giảm: chạy lại `go test ./internal/slowpath` 
 kiểm resolve IPv6 trên board.
 **→ ĐÃ ĐÓNG 04/12/2026:** CI GitHub (`a5-sw-hw`, kernel có IPv6) chạy xanh NDP hai chiều và ping6; lần chạy đầu tìm ra
 một lỗi ping IPv6 đã sửa. Trên board vẫn kiểm lại ở E2E-4.
+
 ## 6. Câu hỏi phát sinh khi làm M2 — A6 (engine, kết quả, C5)
 
 Số bắt đầu từ Q-30 để không trùng số với các luồng khác đang mở song song (Q-17…Q-22 đã có người dùng).
@@ -188,6 +189,7 @@ Engine có `LoadCalibration`/`SaveCalibration` ghi một file JSON riêng (đư�
 **Q-38 — Thiết bị giả cho test engine** · A6 nêu · thông tin
 `sw/internal/engine/fakehw` là bản giả gọn, tất định, dùng riêng cho test engine và so với `tools/ref/dut.py` số
 nguyên-với-số nguyên. Bản giả sản phẩm (`sw/internal/sim` của A5) vẫn là chuẩn cho demo và kiểm tra đầu-cuối.
+
 ## 7. Câu hỏi phát sinh khi làm M2 — A3 (RTL RX)
 
 **Q-17 — Bản máy đọc được của C3 (`tp_mac_if.sv`, `tp_mac_model.sv`) chưa có trong nhánh chính** · A3 nêu, A4 · cần
@@ -209,6 +211,7 @@ không đưa khung lên AXIS, `pause_rx` luôn bằng 0; nếu vừa đưa khung
 khung `L` byte chiếm `ceil(L/DW)` mục, dung lượng `SLOW_BYTES/DW` mục, cộng một beat ở thanh ghi đầu ra. Vector của A1
 không kiểm tràn nên không lệch. Hai cách chỉ khác ở biên tràn.
 Đề xuất: chấp nhận cách tính theo beat cho RTL; testbench A3 kiểm tràn bằng mô hình theo beat (`hw/tb/rx/rx_stim.py`).
+
 ## 8. Câu hỏi phát sinh khi làm M2 — A2 (RTL TX)
 
 Số Q/R đã đánh lại khi ghép vào `main` (07/12/2026): Q-17 → Q-39, Q-18 → Q-40, R-09 → R-10, R-10 → R-11; ADR-015 → ADR-016.
@@ -239,6 +242,7 @@ selftest dùng N lớn (1000, 5003, …).
 **R-11 — Chưa có số tài nguyên/timing của đường TX.** Máy agent không có Vivado; Yosys 0.33 cài được không đọc được
 SystemVerilog của lõi (package, struct, mảng packed nhiều chiều). Giảm: chủ dự án chạy `hw/syn/ooc_tx.tcl` (cùng Q-06);
 đường dài nhất dự kiến ghi ở ADR-016.
+
 ## 9. Câu hỏi phát sinh khi làm M2 — A4 (RTL tích hợp)
 
 Số Q đã đánh lại khi ghép vào `main` (07/12/2026): Q-20…Q-26 → Q-41…Q-47; nhắc tới Q-17, Q-18 của A2 nay là Q-39, Q-40.
@@ -308,6 +312,7 @@ Cần: chủ dự án tạo IP trong Vivado bản đang dùng, gửi template in
 - Tần số clock AXIS ở 40G 256 bit chưa chắc (bảng trễ PG211 v3.0 ghi 312,5 MHz; 256 bit × 156,25 MHz đã đủ 40 Gb/s).
   Lõi không giả định, nhưng OOC timing (R-01) phải chạy ở tần số thật. Cần template `.veo` và tần số từ Vivado.
 - `tready` có thể xuống bất kỳ lúc nào và phải dừng ngay: thanh ghi trong adapter giữ đúng quy tắc AXIS.
+
 ## 10. Câu hỏi phát sinh khi làm M2 — A7 (API + CLI)
 
 Số Q đã đánh lại khi ghép vào `main` (07/12/2026): Q-17…Q-22 → Q-48…Q-53.
