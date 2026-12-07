@@ -356,6 +356,8 @@ thuộc hơn và không phải vendor thêm. Nếu muốn dùng thư viện thì
   này cùng cmd/tputd.
 - SEC-11: `auth.Store.ResetAdmin` đã có; cần lệnh `tputd --reset-admin-password` (A5, cmd/tputd). Trên thiết bị, root
   cũng làm được bằng `tputctl user passwd admin` qua socket Unix.
+**→ Một phần (A0, 07/12/2026):** `tputd -reset-admin-password` đã có (in mật khẩu mới, bắt đổi ở lần đăng nhập đầu).
+Hook áp địa chỉ `eth0` vẫn chưa làm.
 
 ## 11. Câu hỏi phát sinh khi làm M2 — A8 (web)
 
@@ -380,9 +382,6 @@ của A7 trên engine/thiết bị giả). Bộ kiểm hợp lệ của bản gi
 và kết quả giả không có số liệu, nên trang kết quả được kiểm bằng các `schema/examples/result.*.json` (C5) cho đủ 9 mẫu.
 Đề xuất: khi có `tputd -sim`, chạy lại `web/tests/e2e/run.mjs` với nó trong E2E-2b (harness chỉ cần đổi lệnh khởi
 động server, xem `web/README.md`).
-
-**→ Một phần (A0, 07/12/2026):** `tputd -reset-admin-password` đã có (in mật khẩu mới, bắt đổi ở lần đăng nhập đầu).
-Hook áp địa chỉ `eth0` vẫn chưa làm.
 
 ## 12. Câu hỏi phát sinh khi ghép tputd và chạy E2E-2b — A0
 

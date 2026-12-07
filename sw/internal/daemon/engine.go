@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/luantc97/fpga_rfc2544/sw/internal/api"
 	"github.com/luantc97/fpga_rfc2544/sw/internal/engine"
@@ -42,9 +43,25 @@ func engineErr(err error) error {
 func fieldErrors(in []result.FieldError) []api.FieldError {
 	out := make([]api.FieldError, len(in))
 	for i, f := range in {
-		out[i] = api.FieldError{Path: f.Path, Message: f.Message}
+		out[i] = api.FieldError{Path: jsonPointer(f.Path), Message: f.Message}
 	}
 	return out
+}
+
+// jsonPointer đổi đường dẫn trường của engine ("rate.start", "ip_sizes[2]", "reset.reset_types[0]") sang JSON
+// Pointer RFC 6901 mà C4 quy định ("/rate/start", "/ip_sizes/2"). Đường dẫn rỗng (cả cấu hình) và đường dẫn đã là
+// JSON Pointer giữ nguyên.
+func jsonPointer(p string) string {
+	if p == "" || strings.HasPrefix(p, "/") {
+		return p
+	}
+	p = strings.ReplaceAll(p, "]", "")
+	p = strings.ReplaceAll(p, "[", ".")
+	parts := strings.Split(p, ".")
+	for i, s := range parts {
+		parts[i] = strings.ReplaceAll(strings.ReplaceAll(s, "~", "~0"), "/", "~1")
+	}
+	return "/" + strings.Join(parts, "/")
 }
 
 func testInfo(e result.Entry) api.TestInfo {
