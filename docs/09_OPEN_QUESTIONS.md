@@ -380,6 +380,10 @@ của A7 trên engine/thiết bị giả). Bộ kiểm hợp lệ của bản gi
 và kết quả giả không có số liệu, nên trang kết quả được kiểm bằng các `schema/examples/result.*.json` (C5) cho đủ 9 mẫu.
 Đề xuất: khi có `tputd -sim`, chạy lại `web/tests/e2e/run.mjs` với nó trong E2E-2b (harness chỉ cần đổi lệnh khởi
 động server, xem `web/README.md`).
+**→ ĐÃ LÀM 07/12/2026:** `SERVER=tputd node web/tests/e2e/run.mjs` chạy 11/11 với `tputd -sim` (CI `a8-web.yml` chạy cả
+hai server). Phát hiện khi chạy: `POST /tests/validate` của tputd trả đường dẫn lỗi dạng chấm (`rate.start`) thay vì JSON
+Pointer (`/rate/start`) như C4 v1.1 quy định; web đã tự đổi cả hai dạng (`configmodel.fieldKey`), nhưng API nên chuẩn
+hóa ở phía daemon (tputctl và client khác cũng cần).
 
 **→ Một phần (A0, 07/12/2026):** `tputd -reset-admin-password` đã có (in mật khẩu mới, bắt đổi ở lần đăng nhập đầu).
 Hook áp địa chỉ `eth0` vẫn chưa làm.

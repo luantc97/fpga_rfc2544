@@ -22,20 +22,22 @@ function fieldErrors(box, err) {
   if (err.fields && err.fields.length) add(box, h('ul.errors', err.fields.map((f) => h('li', h('code', f.path), ' ', f.message))));
 }
 
-function portCard(p, reload) {
+function portCard(p, reload, keep) {
   const op = app.can('operator');
   const card = h('section.card.port', { dataset: { port: p.name } });
 
   // --- trạng thái và mode ---
   const sel = h('select', { name: 'speed', disabled: !op || speedOptions().length < 2, 'aria-label': `Mode cổng ${p.name}` },
-    speedOptions().map((s) => h('option', { value: s, selected: s === p.speed_setting }, speedLabel(s))));
+    speedOptions().map((s) => h('option', { value: s, selected: s === (keep.speed ?? p.speed_setting) }, speedLabel(s))));
   const help = h('p.muted.help', SPEED_HELP[sel.value] || '');
-  sel.addEventListener('change', () => { help.textContent = SPEED_HELP[sel.value] || ''; });
+  // Lựa chọn chưa áp dụng được giữ khi sự kiện làm thẻ vẽ lại.
+  sel.addEventListener('change', () => { keep.speed = sel.value; help.textContent = SPEED_HELP[sel.value] || ''; });
   const speedBtn = h('button', { type: 'button', disabled: !op || speedOptions().length < 2 }, 'Áp dụng mode');
   speedBtn.addEventListener('click', async () => {
     speedBtn.disabled = true;
     try {
       const np = await put(`/ports/${p.name}/speed`, { speed: sel.value });
+      delete keep.speed;
       toast(`${p.name}: mode ${speedLabel(np.speed_setting)}, đang chạy ${speedLabel(np.speed)} (${label(SPEED_SOURCE, np.speed_source)})`, 'ok');
       await reload();
     } catch (e) {
@@ -59,7 +61,12 @@ function portCard(p, reload) {
   // --- địa chỉ ---
   const fields = ['mac', 'ipv4', 'gw4', 'ipv6', 'gw6'];
   const labels = { mac: 'MAC', ipv4: 'IPv4 (CIDR)', gw4: 'Gateway IPv4', ipv6: 'IPv6 (CIDR)', gw6: 'Gateway IPv6' };
-  const inputs = Object.fromEntries(fields.map((f) => [f, h('input', { name: f, value: p[f] || '', disabled: !op, spellcheck: 'false' })]));
+  keep.addr = keep.addr || {};
+  const inputs = Object.fromEntries(fields.map((f) => {
+    const inp = h('input', { name: f, value: keep.addr[f] ?? (p[f] || ''), disabled: !op, spellcheck: 'false' });
+    inp.addEventListener('input', () => { keep.addr[f] = inp.value; });
+    return [f, inp];
+  }));
   const addrErr = h('div');
   const addrForm = h('form.addr', {
     onsubmit: async (e) => {
@@ -73,6 +80,7 @@ function portCard(p, reload) {
       }
       try {
         await put(`/ports/${p.name}`, body);
+        keep.addr = {};
         toast(`Đã lưu địa chỉ ${p.name}`, 'ok');
         await reload();
       } catch (err) {
@@ -87,7 +95,8 @@ function portCard(p, reload) {
   add(card, addrForm);
 
   // --- next-hop ---
-  const nhOut = h('div.nh-out');
+  // Vùng kết quả giữ qua các lần vẽ lại (sự kiện neighbor_change/speed_change làm tải lại thẻ cổng).
+  const nhOut = keep.nhOut || (keep.nhOut = h('div.nh-out'));
   const nhRow = (v) => {
     const mac = p['next_hop_mac' + v];
     const src = p['next_hop_source' + v];
@@ -137,8 +146,8 @@ function portCard(p, reload) {
   // --- ping + neighbor ---
   const addr = h('input', { name: 'ping', placeholder: p.gw4 || 'địa chỉ IP', disabled: !op, spellcheck: 'false' });
   const count = h('input', { name: 'count', type: 'number', min: '1', max: '100', value: '3', disabled: !op });
-  const pingOut = h('div.ping-out');
-  const neighOut = h('div');
+  const pingOut = keep.pingOut || (keep.pingOut = h('div.ping-out'));
+  const neighOut = keep.neighOut || (keep.neighOut = h('div'));
   add(card, h('h3', 'Ping và bảng neighbor'),
     h('form.row', {
       onsubmit: async (e) => {
@@ -178,9 +187,10 @@ export async function render(ctx) {
   const body = h('div.ports');
   const stamp = h('p.muted');
   add(page, h('h1', 'Cổng đo'), stamp, body);
+  const keeps = {};
   const reload = async () => {
     const r = await get('/ports');
-    add(clear(body), (r.ports || []).map((p) => portCard(p, reload)));
+    add(clear(body), (r.ports || []).map((p) => portCard(p, reload, keeps[p.name] || (keeps[p.name] = {}))));
     stamp.textContent = 'Cập nhật lúc ' + time(new Date().toISOString());
   };
   await reload();

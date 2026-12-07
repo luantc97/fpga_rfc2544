@@ -1,8 +1,9 @@
 // Khung chạy test trình duyệt: dựng tput-apimock (API thật, backend giả) phục vụ thư mục web/, mở Chromium qua
 // Playwright, gom lỗi console/CSP và mọi yêu cầu ra ngoài host.
 //
-// Biến môi trường: APIMOCK (đường dẫn binary dựng sẵn; mặc định tự `go build`), HEADED=1 (mở cửa sổ),
-// SHOTS=<thư mục> (lưu ảnh chụp từng màn hình).
+// Biến môi trường: SERVER=apimock (mặc định) | tputd (`tputd -sim`: engine thật trên phần cứng mô phỏng);
+// APIMOCK / TPUTD (đường dẫn binary dựng sẵn; mặc định tự `go build`), HEADED=1 (mở cửa sổ),
+// SHOTS=<thư mục> (lưu ảnh chụp từng màn hình), SIM_TIME_SCALE (tputd -sim, mặc định 200).
 
 import { spawn, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -41,34 +42,49 @@ function freePort() {
   });
 }
 
+export const SERVER = process.env.SERVER || 'apimock';
+
 export function buildMock() {
-  if (process.env.APIMOCK) return process.env.APIMOCK;
-  const out = path.join(mkdtempSync(path.join(tmpdir(), 'tputweb-bin-')), 'tput-apimock');
-  execFileSync('go', ['build', '-o', out, './cmd/tput-apimock'], { cwd: path.join(ROOT, 'sw'), stdio: 'inherit' });
+  const env = SERVER === 'tputd' ? process.env.TPUTD : process.env.APIMOCK;
+  if (env) return env;
+  const out = path.join(mkdtempSync(path.join(tmpdir(), 'tputweb-bin-')), SERVER === 'tputd' ? 'tputd' : 'tput-apimock');
+  execFileSync('go', ['build', '-o', out, SERVER === 'tputd' ? './cmd/tputd' : './cmd/tput-apimock'], { cwd: path.join(ROOT, 'sw'), stdio: 'inherit' });
   return out;
 }
 
-/** Chạy một tput-apimock mới (trạng thái riêng). Trả {base, stop()}. */
+/** Chạy một server mới (trạng thái riêng): tput-apimock hoặc tputd -sim. Trả {base, adminPw, stop()}. */
 export async function startMock(bin, { auto = '300ms' } = {}) {
   const port = await freePort();
   const dir = mkdtempSync(path.join(tmpdir(), 'tputweb-state-'));
   mkdirSync(dir, { recursive: true });
-  const proc = spawn(bin, ['-plain', '-listen', `127.0.0.1:${port}`, '-admin-password', ADMIN_PW, '-webdir', WEB, '-auto', auto, '-dir', dir],
-    { stdio: ['ignore', 'ignore', 'pipe'] });
+  const args = SERVER === 'tputd'
+    ? ['-sim', '-plain', '-listen', `127.0.0.1:${port}`, '-data', dir, '-config', path.join(dir, 'tputd.json'),
+      '-socket', path.join(dir, 'tputd.sock'), '-webdir', WEB, '-sim-time-scale', process.env.SIM_TIME_SCALE || '200']
+    : ['-plain', '-listen', `127.0.0.1:${port}`, '-admin-password', ADMIN_PW, '-webdir', WEB, '-auto', auto, '-dir', dir];
+  const proc = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
   proc.stderr.on('data', (d) => { log += d; });
+  proc.stdout.on('data', (d) => { log += d; });
   const base = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 150; i++) {
     try {
       const r = await fetch(base + '/api/v1/status');
-      if (r.status === 401) return { base, dir, stop: () => proc.kill('SIGINT'), log: () => log };
-    } catch {
-      /* chưa nghe */
+      if (r.status === 401) {
+        let adminPw = ADMIN_PW;
+        if (SERVER === 'tputd') {
+          const m = /mật khẩu ban đầu[^:]*:\s*(\S+)/.exec(log);
+          if (!m) throw new Error('không đọc được mật khẩu admin ban đầu: ' + log);
+          adminPw = m[1];
+        }
+        return { base, dir, adminPw, stop: () => proc.kill('SIGINT'), log: () => log };
+      }
+    } catch (e) {
+      if (/mật khẩu admin/.test(String(e.message))) throw e;
     }
     await new Promise((r) => setTimeout(r, 100));
   }
   proc.kill();
-  throw new Error('tput-apimock không khởi động: ' + log);
+  throw new Error(`${SERVER} không khởi động: ` + log);
 }
 
 /** Bộ test tuần tự rất nhỏ. */
