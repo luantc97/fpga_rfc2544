@@ -359,18 +359,18 @@ thuộc hơn và không phải vendor thêm. Nếu muốn dùng thư viện thì
 **→ Một phần (A0, 07/12/2026):** `tputd -reset-admin-password` đã có (in mật khẩu mới, bắt đổi ở lần đăng nhập đầu).
 Hook áp địa chỉ `eth0` vẫn chưa làm.
 
-## 11. Câu hỏi phát sinh khi ghép tputd và chạy E2E-2b — A0
+## 12. Câu hỏi phát sinh khi ghép tputd và chạy E2E-2b — A0
 
 Báo cáo: `docs/gates/E2E-2b_REPORT.md`.
 
-**Q-54 — Giờ trong kết quả ở chế độ mô phỏng chạy nhanh 1000 lần** · A5, A6 · trước khi web hiển thị lịch sử
+**Q-57 — Giờ trong kết quả ở chế độ mô phỏng chạy nhanh 1000 lần** · A5, A6 · trước khi web hiển thị lịch sử
 Engine dùng chung đồng hồ với `sim` (bắt buộc, vì độ dài trial, drain, chờ ổn định tính theo đồng hồ đó), nên
 `started_at`, `finished_at` và id bài đo ở `tputd -sim` chạy trước giờ thật (một bài 10 phút mô phỏng ghi kết thúc 10
 phút sau dù chỉ mất 0,6 s). Kết quả có `simulated: true`. Trên board không bị.
 Đề xuất: chấp nhận cho mô phỏng; web không coi giờ "trong tương lai" là lỗi. Nếu muốn đúng giờ thật thì engine tách
 đồng hồ đo (Sleep/After) khỏi đồng hồ ghi giờ (Now cho nhãn thời gian), sửa trong A6.
 
-**Q-55 — Ba chi tiết của mô hình `sim`** · A5 · không chặn
+**Q-58 — Ba chi tiết của mô hình `sim`** · A5 · không chặn
 - Latency: `lat_min_ns` = `lat_max_ns` = 3 001,6 ns nhưng `lat_avg_ns` = 3 000 ns (min lớn hơn trung bình), do min/max
   làm tròn lên một tick 6,4 ns còn tổng thì không. Phần cứng thật không thể như vậy. Đề xuất: làm tròn cùng một kiểu.
 - Hiệu chuẩn: `sim` không có trạng thái "cáp thẳng", nên `tputctl calibrate` đo cả độ trễ DUT (offset 3 001,6 ns) và sau

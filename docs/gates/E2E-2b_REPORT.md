@@ -33,7 +33,7 @@ Mô hình DUT: 64 % line rate, đệm 500 khung, trễ nền 3 µs, cả hai chi
 |---|---|---|---|
 | throughput tuyến tính (bước tinh 2 %) | 64 % mọi kích thước, có và không broadcast | 64 % | ✓ |
 | throughput nhị phân (độ phân giải 1 %) | 63,438 % | trong [63, 64] | ✓ |
-| latency | trung bình 3 000 ns, jitter 0 | 3 000 ns (tải dưới khả năng DUT) | ✓ (xem Q-55) |
+| latency | trung bình 3 000 ns, jitter 0 | 3 000 ns (tải dưới khả năng DUT) | ✓ (xem Q-58) |
 | frame loss | 100 % → 36,0 %; 90 % → 28,9 %; 80 % → 20,0 %; 70 % → 8,6 % | 1 − 64/tải | ✓ (± 0,1 %) |
 | back-to-back (độ phân giải 100 khung) | 1 362 khung | ≤ 500/0,36 ≈ 1 389, trong 100 khung | ✓ |
 | recovery | 0 ns | ≈ 0 (R-08) | ✓ |
@@ -67,5 +67,5 @@ Build tĩnh `linux/arm64` (`CGO_ENABLED=0`) thành công.
 
 ## 4. Điểm mở mới
 
-Ghi ở `09` §11: Q-54 (giờ trong kết quả ở chế độ mô phỏng), Q-55 (ba chi tiết của `sim`), R-12 (`/status` sao chép
+Ghi ở `09` §12 (§11 dành cho web, PR 9): Q-57 (giờ trong kết quả ở chế độ mô phỏng), Q-58 (ba chi tiết của `sim`), R-12 (`/status` sao chép
 toàn bộ kết quả mỗi lần gọi).
