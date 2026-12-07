@@ -28,14 +28,16 @@ function portCard(p, reload, keep) {
 
   // --- trạng thái và mode ---
   const sel = h('select', { name: 'speed', disabled: !op || speedOptions().length < 2, 'aria-label': `Mode cổng ${p.name}` },
-    speedOptions().map((s) => h('option', { value: s, selected: s === p.speed_setting }, speedLabel(s))));
+    speedOptions().map((s) => h('option', { value: s, selected: s === (keep.speed ?? p.speed_setting) }, speedLabel(s))));
   const help = h('p.muted.help', SPEED_HELP[sel.value] || '');
-  sel.addEventListener('change', () => { help.textContent = SPEED_HELP[sel.value] || ''; });
+  // Lựa chọn chưa áp dụng được giữ khi sự kiện làm thẻ vẽ lại.
+  sel.addEventListener('change', () => { keep.speed = sel.value; help.textContent = SPEED_HELP[sel.value] || ''; });
   const speedBtn = h('button', { type: 'button', disabled: !op || speedOptions().length < 2 }, 'Áp dụng mode');
   speedBtn.addEventListener('click', async () => {
     speedBtn.disabled = true;
     try {
       const np = await put(`/ports/${p.name}/speed`, { speed: sel.value });
+      delete keep.speed;
       toast(`${p.name}: mode ${speedLabel(np.speed_setting)}, đang chạy ${speedLabel(np.speed)} (${label(SPEED_SOURCE, np.speed_source)})`, 'ok');
       await reload();
     } catch (e) {
@@ -59,7 +61,12 @@ function portCard(p, reload, keep) {
   // --- địa chỉ ---
   const fields = ['mac', 'ipv4', 'gw4', 'ipv6', 'gw6'];
   const labels = { mac: 'MAC', ipv4: 'IPv4 (CIDR)', gw4: 'Gateway IPv4', ipv6: 'IPv6 (CIDR)', gw6: 'Gateway IPv6' };
-  const inputs = Object.fromEntries(fields.map((f) => [f, h('input', { name: f, value: p[f] || '', disabled: !op, spellcheck: 'false' })]));
+  keep.addr = keep.addr || {};
+  const inputs = Object.fromEntries(fields.map((f) => {
+    const inp = h('input', { name: f, value: keep.addr[f] ?? (p[f] || ''), disabled: !op, spellcheck: 'false' });
+    inp.addEventListener('input', () => { keep.addr[f] = inp.value; });
+    return [f, inp];
+  }));
   const addrErr = h('div');
   const addrForm = h('form.addr', {
     onsubmit: async (e) => {
@@ -73,6 +80,7 @@ function portCard(p, reload, keep) {
       }
       try {
         await put(`/ports/${p.name}`, body);
+        keep.addr = {};
         toast(`Đã lưu địa chỉ ${p.name}`, 'ok');
         await reload();
       } catch (err) {
