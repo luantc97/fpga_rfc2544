@@ -110,7 +110,7 @@ triển/CI, không vào sản phẩm.
 Đề xuất: đồng ý.
 **→ ĐÃ TRẢ LỜI 04/12/2026:** Chủ dự án đồng ý (ADR-014 ACCEPTED).
 
-## 5. Câu hỏi phát sinh khi làm M2
+## 7. Câu hỏi phát sinh khi làm M2 — A3 (RTL RX)
 
 **Q-17 — Bản máy đọc được của C3 (`tp_mac_if.sv`, `tp_mac_model.sv`) chưa có trong nhánh chính** · A3 nêu, A4 · cần
 trước M3
