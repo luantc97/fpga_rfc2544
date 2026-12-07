@@ -147,3 +147,44 @@ tự bỏ qua (test in rõ). Giảm: chạy lại `go test ./internal/slowpath` 
 kiểm resolve IPv6 trên board.
 **→ ĐÃ ĐÓNG 04/12/2026:** CI GitHub (`a5-sw-hw`, kernel có IPv6) chạy xanh NDP hai chiều và ping6; lần chạy đầu tìm ra
 một lỗi ping IPv6 đã sửa. Trên board vẫn kiểm lại ở E2E-4.
+## 6. Câu hỏi phát sinh khi làm M2 — A6 (engine, kết quả, C5)
+
+Số bắt đầu từ Q-30 để không trùng số với các luồng khác đang mở song song (Q-17…Q-22 đã có người dùng).
+Engine, JSON Schema và bản tham chiếu `tools/ref` đã làm theo phương án đề xuất của từng mục.
+
+**Q-30 — `rate` có bắt buộc ở profile `basic` cho mọi mode không?** · A6 nêu, A0 xác nhận · trước M4
+`06` §2 ghi `rate` bắt buộc ở `basic`, nhưng back-to-back, burst, broadcast-only không dùng tốc độ quét; latency kiểu
+`manual` chỉ dùng `latency.rate_pct`.
+Đề xuất: chỉ bắt buộc khi mode dùng nó (throughput, frame_loss, latency đo từ throughput, recovery/reset khi
+`throughput_pct` = null). Schema dùng `if/then` cho đúng điều kiện này.
+
+**Q-31 — Giới hạn trên/dưới của các trường `05` chưa ghi** · A6 nêu, A0 xác nhận · trước M4
+Đã chọn: `latency_s` 1…3600, `b2b_max_s` 2…60, `reset_timeout_s` 10…3600, `burst_sizes` 1…1 000 000,
+`burst_max_period_us` 1…10 000 000, `latency.repeats` và `back_to_back.repeats` 1…1000, `recovery.repeats` 1…100,
+`search_trial_s`, `overload_s`, `recover_s` 1…300, `stable_s` 1…60. Đề xuất: giữ, ghi vào `05` khi duyệt.
+
+**Q-32 — Độ phân giải tìm chu kỳ burst** · A6 nêu · trước M4
+`05` ghi “`resolution_pct` của chu kỳ” mà không nói chu kỳ nào. Đề xuất: theo cận trên hiện tại (`hi`) của vòng tìm
+nhị phân, tối thiểu 1 ns.
+
+**Q-33 — Broadcast chạy thế nào khi có nhiều kích thước?** · A6 nêu · trước M4
+Đề xuất: mỗi kích thước hai lượt (không broadcast rồi có broadcast với `BCAST_N = round(100/pct) − 1`), mỗi lượt một
+`results[]` riêng có `broadcast` = true/false.
+
+**Q-34 — `test.config` trong result.json lưu cấu hình gốc hay đã chuẩn hóa?** · A6 nêu · trước M4
+Đề xuất: đã chuẩn hóa (đủ mọi giá trị mặc định) để chạy lại cho ra cùng kết quả; file cấu hình người dùng tải lên vẫn
+giữ nguyên dạng gốc.
+
+**Q-35 — Reset/recovery khi `throughput_pct` = null và đo throughput không ra kết quả** · A6 nêu · trước M4
+Đề xuất: dừng bài với `status` = `error`, thông báo rõ kích thước không có throughput.
+
+**Q-36 — Độ lệch chuẩn của back-to-back** · A6 nêu · trước M4
+Đề xuất: độ lệch chuẩn tổng thể (chia N), không phải mẫu (chia N − 1). Bản tham chiếu làm giống.
+
+**Q-37 — File hiệu chuẩn latency lưu ở đâu?** · A6 nêu, A5 xác nhận · trước M4
+Engine có `LoadCalibration`/`SaveCalibration` ghi một file JSON riêng (đường dẫn do daemon truyền vào, đề xuất
+`/var/lib/tputd/calibration.json`), không gộp vào `/etc/tputd/tputd.json` vì bị ghi lại mỗi lần hiệu chuẩn.
+
+**Q-38 — Thiết bị giả cho test engine** · A6 nêu · thông tin
+`sw/internal/engine/fakehw` là bản giả gọn, tất định, dùng riêng cho test engine và so với `tools/ref/dut.py` số
+nguyên-với-số nguyên. Bản giả sản phẩm (`sw/internal/sim` của A5) vẫn là chuẩn cho demo và kiểm tra đầu-cuối.

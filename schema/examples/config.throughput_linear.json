@@ -1,0 +1,1 @@
+{"name":"DUT-L3","ip_sizes":[64,1500],"rate":{"start":50,"step":10,"step_fine":2},"trial_s":10,"broadcast_pct":1}

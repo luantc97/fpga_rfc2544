@@ -1,0 +1,1 @@
+{"name":"rfc-v6","profile":"rfc2544","ip_version":6,"frame_sizes":[82,1518],"trial_s":10,"throughput":{"resolution_pct":1,"search_trial_s":5}}

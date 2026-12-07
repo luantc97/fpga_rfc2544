@@ -1,0 +1,1 @@
+{"mode":"recovery","ip_sizes":[46],"recovery":{"throughput_pct":60,"repeats":2,"overload_s":10,"recover_s":10}}

@@ -1,0 +1,27 @@
+name: engine-result-schema
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install jsonschema matplotlib
+      - name: gofmt
+        run: test -z "$(gofmt -l sw/internal/engine sw/internal/result)"
+      - name: go vet + test (engine, result)
+        working-directory: sw
+        run: |
+          go vet ./internal/engine/... ./internal/result/...
+          go test -race -count=1 -cover ./internal/engine/... ./internal/result/...
+      - name: tools/ref, tools/plot, schema (Python)
+        run: python3 -m unittest discover -s tools -t . -v
