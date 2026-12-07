@@ -1,0 +1,42 @@
+name: a8-web
+
+on:
+  push:
+    paths: ["web/**", "sw/internal/webui/**", "sw/internal/api/**", "sw/cmd/tput-apimock/**", "schema/**", ".github/workflows/a8-web.yml"]
+  pull_request:
+    paths: ["web/**", "sw/internal/webui/**", "sw/internal/api/**", "sw/cmd/tput-apimock/**", "schema/**", ".github/workflows/a8-web.yml"]
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Test đơn vị JS (node --test, không thư viện ngoài)
+        run: node --test web/tests/unit/*.test.mjs
+      - name: Nhúng web vào tputd (go generate) và test webui
+        working-directory: sw
+        run: |
+          go generate ./internal/webui
+          test -f internal/webui/dist/index.html
+          go test ./internal/webui/...
+      - name: Cài Playwright + Chromium (chỉ để test, Q-55)
+        run: |
+          npm install --no-save --prefix /tmp/pw playwright@1.63.0
+          npx --prefix /tmp/pw playwright install --with-deps chromium
+      - name: Test trình duyệt với tput-apimock
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+          SHOTS: /tmp/shots
+        run: mkdir -p /tmp/shots && node web/tests/e2e/run.mjs
+      - name: Ảnh chụp màn hình
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-screenshots
+          path: /tmp/shots
