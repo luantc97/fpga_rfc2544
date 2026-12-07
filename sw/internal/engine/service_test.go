@@ -143,3 +143,36 @@ func TestServiceBusyAndAbort(t *testing.T) {
 		t.Fatalf("%v %+v", err, r)
 	}
 }
+
+// test_done chỉ được phát khi Service đã rảnh và kết quả đã lưu: client bắt đầu bài mới ngay khi nhận test_done
+// không được bị ErrBusy.
+func TestServiceTestDoneWhenIdle(t *testing.T) {
+	clk := fakehw.NewClock(time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC))
+	h := fakehw.New(fakehw.Default10G(), clk)
+	var s *Service
+	got := make(chan error, 1)
+	s = NewService(ServiceOptions{HW: h, Store: &result.Store{Root: filepath.Join(t.TempDir(), "results")}, Clock: clk,
+		Publish: func(typ string, data any) {
+			if typ != EvTestDone {
+				return
+			}
+			id := data.(map[string]any)["id"].(string)
+			if _, running := s.Current(); running {
+				got <- errors.New("test_done khi Service còn bận")
+				return
+			}
+			if _, err := s.Result(id); err != nil {
+				got <- err
+				return
+			}
+			_, err := s.Start([]byte(`{"ip_sizes":[64],"rate":{"start":10,"step":10}}`))
+			got <- err
+		}})
+	if _, err := s.Start([]byte(`{"ip_sizes":[64],"rate":{"start":10,"step":10}}`)); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-got; err != nil {
+		t.Fatalf("bắt đầu bài mới ngay khi nhận test_done: %v", err)
+	}
+	s.Wait()
+}

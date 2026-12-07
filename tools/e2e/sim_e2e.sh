@@ -31,6 +31,9 @@ for cfg in "$ROOT"/schema/examples/config.*.json; do
   rc=0
   "${CTL[@]}" test run "$cfg" --follow >"$OUT/run.$name.log" 2>&1 || rc=$?
   id="$(grep -o '"id":"[^"]*"' "$OUT/run.$name.log" | tail -1 | cut -d'"' -f4)"
+  if [ "$rc" -ne 0 ] || [ -z "$id" ]; then
+    echo "$name: tputctl exit $rc, id '$id'"; tail -5 "$OUT/run.$name.log"; exit 1
+  fi
   "${CTL[@]}" test get "$id" --json "$OUT/result.$name.json" >/dev/null
   printf '%-18s tputctl exit %d  %5.2f s  %s\n' "$name" "$rc" "$(echo "$(date +%s.%N) - $start" | bc)" "$id"
   files+=("$OUT/result.$name.json")

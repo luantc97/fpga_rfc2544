@@ -72,3 +72,12 @@ func TestSnake(t *testing.T) {
 		}
 	}
 }
+
+func TestJSONPointer(t *testing.T) {
+	for in, want := range map[string]string{"": "", "rate.start": "/rate/start", "ip_sizes[2]": "/ip_sizes/2",
+		"reset.reset_types[0]": "/reset/reset_types/0", "/rate/max": "/rate/max", "mode": "/mode", "ports.p1": "/ports/p1"} {
+		if got := jsonPointer(in); got != want {
+			t.Errorf("jsonPointer(%q) = %q, cần %q", in, got, want)
+		}
+	}
+}

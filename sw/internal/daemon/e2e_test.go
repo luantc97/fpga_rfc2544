@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -359,6 +360,29 @@ func TestE2ESimControl(t *testing.T) {
 	}
 	dir := t.TempDir()
 	e := start(t, dir)
+
+	// Đường dẫn lỗi trường theo JSON Pointer (C4 `06` §4) ở mọi đường: validate, bắt đầu bài, lưu cấu hình.
+	bad := json.RawMessage(`{"mode":"throughput","ip_sizes":[64,10],"rate":{"start":0,"step":10}}`)
+	var vb api.Validation
+	if err := e.do(http.MethodPost, "/tests/validate", bad, &vb); err != nil {
+		t.Fatal(err)
+	}
+	paths := map[string]bool{}
+	for _, f := range vb.Errors {
+		paths[f.Path] = true
+	}
+	if !paths["/rate/start"] || !paths["/ip_sizes/1"] {
+		t.Errorf("validate: đường dẫn lỗi %v, cần có /rate/start và /ip_sizes/1", vb.Errors)
+	}
+	var ae *apiclient.Error
+	if err := e.do(http.MethodPost, "/tests", bad, nil); !errors.As(err, &ae) || ae.Code != "invalid_config" ||
+		len(ae.Fields) == 0 || ae.Fields[0].Path[0] != '/' {
+		t.Errorf("POST /tests cấu hình sai: %v", err)
+	}
+	if err := e.do(http.MethodPost, "/configs", map[string]any{"name": "sai", "config": bad}, nil); !errors.As(err, &ae) ||
+		len(ae.Fields) == 0 || ae.Fields[0].Path[:8] != "/config/" || strings.Contains(ae.Fields[0].Path, ".") {
+		t.Errorf("POST /configs cấu hình sai: %v", err)
+	}
 
 	// Đổi mode khi rảnh: 1G rồi chạy một bài ở 1G, kiểm line rate trong kết quả.
 	for _, p := range []string{"p1", "p2"} {

@@ -157,7 +157,22 @@ func (s *Service) Start(raw []byte) (result.Entry, error) {
 	}
 	now := s.o.Clock.Now()
 	id := NewTestID(now)
-	opts := Options{TestID: id, SWVersion: s.o.SWVersion, Clock: s.o.Clock, Publish: s.o.Publish,
+	// test_done được giữ lại tới khi bài đo đã lưu xong và Service rảnh: client nhận test_done rồi bắt đầu bài mới
+	// ngay (tputctl test run --follow nối tiếp) không bị "busy".
+	var doneMu sync.Mutex
+	var doneEv []any
+	publish := func(typ string, data any) {
+		if typ == EvTestDone {
+			doneMu.Lock()
+			doneEv = append(doneEv, data)
+			doneMu.Unlock()
+			return
+		}
+		if s.o.Publish != nil {
+			s.o.Publish(typ, data)
+		}
+	}
+	opts := Options{TestID: id, SWVersion: s.o.SWVersion, Clock: s.o.Clock, Publish: publish,
 		Calibration: s.calibrationLocked(), OnUpdate: s.onUpdate}
 	if s.o.PortInfo != nil {
 		opts.PortInfo = s.o.PortInfo()
@@ -168,6 +183,18 @@ func (s *Service) Start(raw []byte) (result.Entry, error) {
 	s.lastSav = time.Time{}
 	done := s.done
 	go func() {
+		// Chạy sau cùng (sau khi nhả khóa phần cứng và đóng done).
+		defer func() {
+			if s.o.Publish == nil {
+				return
+			}
+			doneMu.Lock()
+			evs := doneEv
+			doneMu.Unlock()
+			for _, d := range evs {
+				s.o.Publish(EvTestDone, d)
+			}
+		}()
 		defer close(done)
 		defer unlock()
 		r, err := e.Run(ctx)
@@ -177,10 +204,8 @@ func (s *Service) Start(raw []byte) (result.Entry, error) {
 				Status: result.StatusError, Error: err.Error(), StartedAt: now.Format(time.RFC3339),
 				FinishedAt: s.o.Clock.Now().Format(time.RFC3339), Config: cfg, Fixed: result.DefaultFixed()},
 				Results: []result.SizeResult{}, Summary: []result.SummaryRow{}, Events: []result.EventRecord{}}
-			if s.o.Publish != nil {
-				s.o.Publish(EvError, map[string]any{"message": err.Error()})
-				s.o.Publish(EvTestDone, map[string]any{"id": id, "status": result.StatusError, "error": err.Error()})
-			}
+			publish(EvError, map[string]any{"message": err.Error()})
+			publish(EvTestDone, map[string]any{"id": id, "status": result.StatusError, "error": err.Error()})
 		}
 		if s.o.Store != nil {
 			if err := s.o.Store.Save(r); err != nil && s.o.Publish != nil {

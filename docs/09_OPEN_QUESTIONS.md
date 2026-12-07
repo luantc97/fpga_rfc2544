@@ -356,6 +356,8 @@ thuộc hơn và không phải vendor thêm. Nếu muốn dùng thư viện thì
   này cùng cmd/tputd.
 - SEC-11: `auth.Store.ResetAdmin` đã có; cần lệnh `tputd --reset-admin-password` (A5, cmd/tputd). Trên thiết bị, root
   cũng làm được bằng `tputctl user passwd admin` qua socket Unix.
+**→ Một phần (A0, 07/12/2026):** `tputd -reset-admin-password` đã có (in mật khẩu mới, bắt đổi ở lần đăng nhập đầu).
+Hook áp địa chỉ `eth0` vẫn chưa làm.
 
 ## 11. Câu hỏi phát sinh khi làm M2 — A8 (web)
 
@@ -384,9 +386,6 @@ và kết quả giả không có số liệu, nên trang kết quả được ki
 hai server). Phát hiện khi chạy: `POST /tests/validate` của tputd trả đường dẫn lỗi dạng chấm (`rate.start`) thay vì JSON
 Pointer (`/rate/start`) như C4 v1.1 quy định; web đã tự đổi cả hai dạng (`configmodel.fieldKey`), nhưng API nên chuẩn
 hóa ở phía daemon (tputctl và client khác cũng cần).
-
-**→ Một phần (A0, 07/12/2026):** `tputd -reset-admin-password` đã có (in mật khẩu mới, bắt đổi ở lần đăng nhập đầu).
-Hook áp địa chỉ `eth0` vẫn chưa làm.
 
 ## 12. Câu hỏi phát sinh khi ghép tputd và chạy E2E-2b — A0
 
