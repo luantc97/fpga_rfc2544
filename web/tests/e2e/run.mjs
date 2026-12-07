@@ -7,7 +7,9 @@
 import { readFileSync, readdirSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { ADMIN_PW, ROOT, Suite, assert, eq, buildMock, loadPlaywright, startMock } from './harness.mjs';
+import { ROOT, SERVER, Suite, assert, eq, buildMock, loadPlaywright, startMock } from './harness.mjs';
+
+let ADMIN_PW = ''; // mật khẩu admin ban đầu của server đang test
 
 const NEW_PW = 'matkhau-moi-123';
 const pw = loadPlaywright();
@@ -21,6 +23,7 @@ async function shot(page, name) {
 
 async function newCtx(name, opts = {}) {
   const mock = await startMock(bin, opts.mock);
+  ADMIN_PW = mock.adminPw;
   const context = await browser.newContext({ viewport: opts.viewport || { width: 1280, height: 900 }, acceptDownloads: true,
     ...(opts.device || {}) });
   const page = await context.newPage();
@@ -56,7 +59,8 @@ async function apiCall(ctx, method, p, body) {
   return { status: r.status(), body: text ? JSON.parse(text) : null };
 }
 
-async function login(page, base, name = 'admin', pass = ADMIN_PW, newPass = NEW_PW) {
+async function login(page, base, name = 'admin', pass = null, newPass = NEW_PW) {
+  pass = pass || ADMIN_PW;
   await page.goto(base + '/');
   await page.fill('input[name=name]', name);
   await page.fill('input[name=password]', pass);
@@ -116,8 +120,12 @@ s.test('cổng: đổi mode 1G rồi tự nhận, resolve/apply next-hop, ping, 
   const p1 = page.locator('section.port[data-port=p1]');
   await p1.locator('select[name=speed]').selectOption('1g');
   await p1.locator('button:has-text("Áp dụng mode")').click();
-  await page.waitForFunction(() => document.querySelector('section.port[data-port=p1] dd.speed').textContent.startsWith('1 Gb/s'));
-  assert((await p1.locator('dd.source').textContent()).includes('đặt tay'), 'nguồn = đặt tay');
+  // Bản giả chuyển hẳn sang 1G; tputd -sim mô phỏng đầu kia vẫn 10G nên link p1 down — cả hai đều là kết quả đúng.
+  await page.waitForFunction(() => {
+    const c = document.querySelector('section.port[data-port=p1]');
+    return c.querySelector('dd.source').textContent.includes('đặt tay')
+      && (c.querySelector('dd.speed').textContent.startsWith('1 Gb/s') || c.querySelector('h2 .pill.bad'));
+  });
   await shot(page, '03-ports-1g');
   await p1.locator('select[name=speed]').selectOption('auto');
   await p1.locator('button:has-text("Áp dụng mode")').click();
@@ -165,11 +173,13 @@ s.test('tạo bài đo: lỗi gắn đúng trường, estimate, form theo mode, 
   await page.fill('input[name="rate.start"]', '20');
   await page.waitForSelector('text=✓ Cấu hình hợp lệ');
   assert(await page.locator('.has-error').count() === 0, 'hết lỗi');
-  // thiếu trường con: lỗi /rate gắn vào cả khối Tốc độ
-  await page.fill('input[name="rate.start"]', '');
-  await page.waitForSelector('fieldset[data-path="/rate"].has-error .field-err p');
-  await page.fill('input[name="rate.start"]', '20');
-  await page.waitForSelector('text=✓ Cấu hình hợp lệ');
+  // thiếu trường con: bản giả trả lỗi ở /rate → gắn vào cả khối Tốc độ (engine thật: profile rfc2544 không bắt buộc rate)
+  if (SERVER === 'apimock') {
+    await page.fill('input[name="rate.start"]', '');
+    await page.waitForSelector('fieldset[data-path="/rate"].has-error .field-err p');
+    await page.fill('input[name="rate.start"]', '20');
+    await page.waitForSelector('text=✓ Cấu hình hợp lệ');
+  }
   // danh sách kích thước sai
   await page.fill('input[name=sizes]', '64, abc');
   await page.waitForSelector('.field[data-path="/ip_sizes"].has-error');
@@ -355,7 +365,7 @@ s.test('mất kết nối WebSocket: báo mất, tự nối lại với since, k
   await page.goto(base + '/#/running');
   await page.waitForSelector('text=Không có bài đo nào đang chạy.');
   // tạo sự kiện để seq > 0
-  await apiCall(ctx, 'PUT', '/ports/p2/speed', { speed: '1g' });
+  await apiCall(ctx, 'PUT', '/ports/p2/speed', { speed: '10g' });
   await page.waitForFunction(() => window.tputApp.events.lastSeq > 0);
   const seqBefore = await page.evaluate(() => window.tputApp.events.lastSeq);
   // cắt kết nối, trong lúc mất thì bắt đầu bài đo
@@ -369,7 +379,9 @@ s.test('mất kết nối WebSocket: báo mất, tự nối lại với since, k
   assert(new URL(last).searchParams.get('since') === String(seqBefore), `nối lại với since=${seqBefore}: ${last}`);
   // sự kiện test_started phát lúc mất kết nối vẫn tới (lấy bù) → trang đang chạy hiện bài đo
   await page.waitForSelector('button.stop', { timeout: 10000 });
-  await page.waitForSelector('.operator-dialog', { timeout: 15000 });
+  // bản giả: mọi bài đo đều dừng chờ người vận hành; engine thật: throughput chạy tới xong
+  if (SERVER === 'apimock') await page.waitForSelector('.operator-dialog', { timeout: 15000 });
+  else await toastText(page, /Bài đo kết thúc/);
 });
 
 s.test('chi tiết kết quả và báo cáo cho mọi mode (dữ liệu mẫu C5)', async (ctx) => {

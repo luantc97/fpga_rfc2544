@@ -47,6 +47,7 @@ node --test web/tests/unit/*.test.mjs                     # 14 test, không cầ
 node web/tests/e2e/run.mjs                                # cần Go + Playwright/Chromium
 SHOTS=/tmp/shots node web/tests/e2e/run.mjs               # lưu ảnh chụp từng màn hình
 APIMOCK=/đường/dẫn/tput-apimock node web/tests/e2e/run.mjs   # dùng binary dựng sẵn
+SERVER=tputd node web/tests/e2e/run.mjs                   # chạy với tputd -sim (engine thật, phần cứng mô phỏng)
 ```
 
 Test trình duyệt (mỗi test một server mới): đăng nhập + bắt đổi mật khẩu; cổng (đổi mode 1G/tự nhận, resolve/apply,
@@ -57,7 +58,10 @@ dừng bài đo, báo bận; mất WebSocket → nối lại với `since` và l
 `schema/examples/result.*.json`; quyền xem; bảo trì; bề rộng điện thoại (iPhone 13, không tràn ngang ở mọi màn hình).
 Mọi test đồng thời bắt lỗi JS, vi phạm CSP và yêu cầu ra ngoài host.
 
-Chưa kiểm: chạy với `tputd -sim` (Q-56, chờ daemon), HTTPS thật với chứng chỉ tự ký trên trình duyệt, board thật.
+Cả bộ test chạy được với `tput-apimock` lẫn `tputd -sim` (Q-56); vài bước chỉ đúng với một bên (bản giả luôn chờ
+người vận hành; với tputd -sim, ép p1 sang 1G làm link down vì đầu kia mô phỏng vẫn 10G) được ghi rõ trong test.
+
+Chưa kiểm: HTTPS thật với chứng chỉ tự ký trên trình duyệt, board thật.
 
 ## Câu hỏi mở
 

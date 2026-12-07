@@ -154,6 +154,8 @@ export function unwrapSaved(doc) {
  */
 export function fieldKey(path) {
   let p = String(path || '');
+  // Dạng chấm ("rate.start", "ip_sizes[2]") mà engine có thể trả: đổi về JSON Pointer (C4 v1.1 quy định JSON Pointer).
+  if (p && !p.startsWith('/')) p = '/' + p.replace(/\[(\d+)\]/g, '.$1').split('.').filter(Boolean).join('/');
   if (p.startsWith('/config/')) p = p.slice(7);
   else if (p === '/config') p = '';
   p = p.replace(/\/\d+$/, '');

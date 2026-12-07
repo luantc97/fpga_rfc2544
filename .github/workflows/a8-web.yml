@@ -2,9 +2,9 @@ name: a8-web
 
 on:
   push:
-    paths: ["web/**", "sw/internal/webui/**", "sw/internal/api/**", "sw/cmd/tput-apimock/**", "schema/**", ".github/workflows/a8-web.yml"]
+    paths: ["web/**", "sw/**", "schema/**", ".github/workflows/a8-web.yml"]
   pull_request:
-    paths: ["web/**", "sw/internal/webui/**", "sw/internal/api/**", "sw/cmd/tput-apimock/**", "schema/**", ".github/workflows/a8-web.yml"]
+    paths: ["web/**", "sw/**", "schema/**", ".github/workflows/a8-web.yml"]
 
 jobs:
   web:
@@ -34,6 +34,11 @@ jobs:
           NODE_PATH: /tmp/pw/node_modules
           SHOTS: /tmp/shots
         run: mkdir -p /tmp/shots && node web/tests/e2e/run.mjs
+      - name: Test trình duyệt với tputd -sim (engine thật, phần cứng mô phỏng)
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+          SERVER: tputd
+        run: node web/tests/e2e/run.mjs
       - name: Ảnh chụp màn hình
         if: always()
         uses: actions/upload-artifact@v4

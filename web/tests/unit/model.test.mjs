@@ -70,6 +70,9 @@ test('đường dẫn lỗi JSON Pointer → ô nhập', () => {
   assert.equal(fieldKey('/ip_sizes/3'), '/ip_sizes');
   assert.equal(fieldKey('/reset/reset_types/0'), '/reset/reset_types');
   assert.equal(fieldKey(''), '/');
+  assert.equal(fieldKey('rate.start'), '/rate/start');
+  assert.equal(fieldKey('ip_sizes[2]'), '/ip_sizes');
+  assert.equal(fieldKey('config.latency.rate_pct'), '/latency/rate_pct');
   assert.deepEqual(groupErrors([{ path: '/rate/start', message: 'a' }, { path: '/config/rate/start', message: 'b' }]), { '/rate/start': ['a', 'b'] });
 });
 
