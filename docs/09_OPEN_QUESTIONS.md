@@ -110,11 +110,11 @@ triển/CI, không vào sản phẩm.
 Đề xuất: đồng ý.
 **→ ĐÃ TRẢ LỜI 04/12/2026:** Chủ dự án đồng ý (ADR-014 ACCEPTED).
 
-## 5. Câu hỏi phát sinh khi làm M2 — A2 (RTL TX)
+## 8. Câu hỏi phát sinh khi làm M2 — A2 (RTL TX)
 
-Số Q/R dưới đây có thể trùng với mục do agent khác thêm song song; A0 đánh lại số khi ghép.
+Số Q/R đã đánh lại khi ghép vào `main` (07/12/2026): Q-17 → Q-39, Q-18 → Q-40, R-09 → R-10, R-10 → R-11; ADR-015 → ADR-016.
 
-**Q-17 — Ranh giới `tp_gen` ↔ `tp_trial`/`tp_regs` chưa có trong hợp đồng nào** · A2 nêu, A4 + A0 · trước M3
+**Q-39 — Ranh giới `tp_gen` ↔ `tp_trial`/`tp_regs` chưa có trong hợp đồng nào** · A2 nêu, A4 + A0 · trước M3
 C1–C6 không mô tả cổng giữa generator và khối trial/thanh ghi (C3 chỉ là phía MAC). A2 đã định nghĩa cổng của
 `tp_gen` (`hw/tb/tx/README.md` §Giao diện): cấu hình theo tên thanh ghi `04` §2, xung `trial_start` kèm tham số trial,
 `trial_stop`, `gen_busy`, `gen_end_tb`, bộ đếm sống 64 bit, `cnt_clear`. Hai điểm A4 cần biết:
@@ -124,7 +124,7 @@ C1–C6 không mô tả cổng giữa generator và khối trial/thanh ghi (C3 c
 Đề xuất: A4 nối theo cổng hiện có; ghi phần này thành một mục của C3 (ADR) nếu A0 muốn khóa lại; thêm
 `PORT_STATUS.GEN_UNDERRUN` (bit 8, W1C) qua ADR đổi C2 nếu chủ dự án đồng ý. Không chặn A2.
 
-**Q-18 — Trial dừng đúng lúc SOP đang chờ MAC: hạ `tvalid` hay phát nốt?** · A2 nêu, A4 (adapter) + A0 · trước M3
+**Q-40 — Trial dừng đúng lúc SOP đang chờ MAC: hạ `tvalid` hay phát nốt?** · A2 nêu, A4 (adapter) + A0 · trước M3
 Khi MAC giữ `tready` = 0 ở SOP và đúng lúc đó hết `DURATION` (hoặc STOP), quy tắc T-8/T-9 nói không sinh seq mới, nên
 generator hiện **hạ `tvalid` trước handshake** (khớp mô hình tuyệt đối). AXI4-Stream nói nguồn đã bật `tvalid` thì
 phải giữ tới handshake. Trong mô phỏng việc này xảy ra ở 3/800 trial ngẫu nhiên, luôn ở thời điểm dừng; mux đã xử lý
@@ -133,10 +133,10 @@ PG292/PG211.
 Phương án: (a) giữ như hiện tại (khớp mô hình); (b) giữ `tvalid` tới handshake: đúng AXIS, nhưng trial có thể phát thêm
 một nhóm (1–2 khung) sau `DURATION`, phải sửa mô hình + vector. Đề xuất (a), A4 xác nhận adapter chịu được.
 
-**R-09 — `INJ_DROP_N` = 1 làm mô hình lặp vô hạn.** Mọi seq đều bị drop; mô hình A1 không thoát vòng lặp trong một
+**R-10 — `INJ_DROP_N` = 1 làm mô hình lặp vô hạn.** Mọi seq đều bị drop; mô hình A1 không thoát vòng lặp trong một
 chu kỳ, RTL bỏ 2 seq mỗi lần có quyền phát và chạy tiếp. Giảm: phần mềm (A5/A6) từ chối `INJ_*_N` = 1 cho drop; bộ
 selftest dùng N lớn (1000, 5003, …).
 
-**R-10 — Chưa có số tài nguyên/timing của đường TX.** Máy agent không có Vivado; Yosys 0.33 cài được không đọc được
+**R-11 — Chưa có số tài nguyên/timing của đường TX.** Máy agent không có Vivado; Yosys 0.33 cài được không đọc được
 SystemVerilog của lõi (package, struct, mảng packed nhiều chiều). Giảm: chủ dự án chạy `hw/syn/ooc_tx.tcl` (cùng Q-06);
-đường dài nhất dự kiến ghi ở ADR-015.
+đường dài nhất dự kiến ghi ở ADR-016.

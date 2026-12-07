@@ -37,7 +37,7 @@ vivado -mode batch -source hw/syn/ooc_tx.tcl -tclargs xczu6eg-ffvb1156-2-i 156.2
 
 ## Giao diện `tp_gen` cho A4 (tp_port / tp_trial)
 
-Không có hợp đồng nào trong C1–C6 mô tả ranh giới giữa generator và `tp_trial`/`tp_regs` (Q-17 trong `docs/09`).
+Không có hợp đồng nào trong C1–C6 mô tả ranh giới giữa generator và `tp_trial`/`tp_regs` (Q-39 trong `docs/09`).
 Đề xuất dưới đây là cổng của `tp_gen.sv`; A4 nối theo đó.
 
 - Mọi tín hiệu ở miền `txk_clk`. `tb_now` là timebase đã qua CDC sang miền này.
@@ -53,13 +53,13 @@ Không có hợp đồng nào trong C1–C6 mô tả ranh giới giữa generato
 - `gen_busy` = 1 từ `trial_start` tới hết khung cuối. `gen_end_tb` = `tb_now` của chu kỳ đầu tiên generator đã dừng,
   trùng `end_tb` của mô hình; `TRIAL_END_TB` = lớn nhất trên các cổng phát.
 - `gen_underrun` (dính, xóa ở `trial_start`): có chu kỳ MAC sẵn sàng mà generator chưa có khung. Không được xảy ra; nên
-  đưa ra một bit trạng thái (C2 chưa có, Q-17).
+  đưa ra một bit trạng thái (C2 chưa có, Q-39).
 - `cnt_clear`: xóa bộ đếm TX (`SNAP_CTRL.CLEAR`). Bộ đếm là giá trị sống 64 bit; snapshot/shadow là việc của A4.
 - `rst`: reset đồng bộ, gồm `PORT_CTRL.DP_RESET`.
 - `tp_txmux`: đầu `g_*` nối thẳng `tx_*` của `tp_gen`, đầu `s_*` từ FIFO slow TX (chế độ packet), đầu `m_*` ra adapter
   MAC (C3 §8.1).
 
-## Thiết kế (tóm tắt, chi tiết ADR-015)
+## Thiết kế (tóm tắt, chi tiết ADR-016)
 
 ```
 tp_gen_plan ──mục──► tp_gen_build ──FIFO 8──► emitter ──► tp_txmux ──► C3
@@ -81,8 +81,8 @@ tp_gen_plan ──mục──► tp_gen_build ──FIFO 8──► emitter ─�
 
 | Trường hợp | Mô hình | RTL | Ghi chú |
 |---|---|---|---|
-| `INJ_DROP_N` = 1 (mọi seq bị drop) | Lặp vô hạn trong một chu kỳ | Bỏ 2 seq mỗi lần có quyền phát, không treo | Cấu hình vô nghĩa; phần mềm nên từ chối (R-09) |
+| `INJ_DROP_N` = 1 (mọi seq bị drop) | Lặp vô hạn trong một chu kỳ | Bỏ 2 seq mỗi lần có quyền phát, không treo | Cấu hình vô nghĩa; phần mềm nên từ chối (R-10) |
 | Learning khi MAC chưa nhận | Phát đúng `start_tb + k·LEARN_INTERVAL` | Phát ngay khi MAC nhận (trễ vài chu kỳ), giữ lưới thời gian cho gói sau | Mô hình không mô phỏng MAC trong learning |
 | `LEARN_INTERVAL` = 0 | Lỗi | Phát 1 gói rồi dừng | |
 | `BURST_PERIOD` = 0 khi `BURST_N` ≠ 0 | Lỗi chia 0 | Không bao giờ đặt lại chùm: phát `BURST_N` khung rồi chờ hết trial | |
-| Trial dừng (DURATION/STOP) khi SOP đang chờ MAC | Không phát | Hạ `tvalid` trước handshake (Q-18) | Đúng T-8, nhưng trái quy ước AXI4-Stream |
+| Trial dừng (DURATION/STOP) khi SOP đang chờ MAC | Không phát | Hạ `tvalid` trước handshake (Q-40) | Đúng T-8, nhưng trái quy ước AXI4-Stream |

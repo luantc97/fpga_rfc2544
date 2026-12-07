@@ -1,4 +1,4 @@
-# ADR-015 — Generator TX: lập kế hoạch chạy trước, checksum cuối tính ở chu kỳ SOP
+# ADR-016 — Generator TX: lập kế hoạch chạy trước, checksum cuối tính ở chu kỳ SOP
 
 Trạng thái: PROPOSED (04/12/2026, A2) · Hợp đồng bị ảnh hưởng: không (thiết kế bên trong A2, theo yêu cầu `02` §3.1
 "do agent RTL TX chọn và ghi ADR")

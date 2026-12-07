@@ -10,7 +10,7 @@ Cập nhật 2026-12-04. Công cụ: Verilator 5.020 (Ubuntu 24.04, `apt install
 | Bit-exact với vector A1 ở cả hai `DW` | **Đạt** (mô phỏng) | bộ `vectors`: 47/47 vector `tx_*` × 2 `DW` — từng byte, thời điểm SOP, kind/seq, bộ đếm `04` §3.1, `end_tb`; bộ `golden`: V4-64-A, V6-64-A trùng từng byte kể cả `tx_ts` = 0x1000 và checksum |
 | 0 chu kỳ rỗng do generator ở 100 % mọi kích thước với MAC giữ nhịp line rate (AC-03) | **Đạt** (mô phỏng, MAC giả của A2) | bộ `sizes`: 1 555 kích thước v4 (46…1600) + 1 537 v6 (64…1600), 24 gói mỗi kích thước, × 2 `DW` = 6 184 trial: trùng mô hình từng chu kỳ, `gen_underrun` = 0, `TRIAL_LEAD` = 157 |
 | Sai số shaper ≤ 0,01 % ở 1 / 33,333 / 50 / 99,999 % trên ≥ 10⁶ chu kỳ | **Đạt** | bộ `shaper`: 64 B và 1500 B × 4 mức × 2 `DW`, 10⁶ chu kỳ; sai số lớn nhất 0,00017 % (đo từ SOP thứ hai, vì SOP đầu dùng credit khởi tạo); thời điểm từng khung trùng mô hình |
-| Synth OOC báo tài nguyên/timing | **Chưa** | Không có Vivado trên máy agent; Yosys 0.33 không đọc được SV của lõi. Script sẵn: `hw/syn/ooc_tx.tcl` (R-10, Q-06) |
+| Synth OOC báo tài nguyên/timing | **Chưa** | Không có Vivado trên máy agent; Yosys 0.33 không đọc được SV của lõi. Script sẵn: `hw/syn/ooc_tx.tcl` (R-11, Q-06) |
 
 ## Kiểm thêm
 
@@ -33,8 +33,8 @@ Cập nhật 2026-12-04. Công cụ: Verilator 5.020 (Ubuntu 24.04, `apt install
 
 ## Câu hỏi đã nêu (`docs/09` §5)
 
-- Q-17: cổng `tp_gen` ↔ `tp_trial`/`tp_regs` chưa thuộc hợp đồng nào; yêu cầu `TRIAL_LEAD` ≥ ~100 chu kỳ; bit
+- Q-39: cổng `tp_gen` ↔ `tp_trial`/`tp_regs` chưa thuộc hợp đồng nào; yêu cầu `TRIAL_LEAD` ≥ ~100 chu kỳ; bit
   `GEN_UNDERRUN`.
-- Q-18: hạ `tvalid` ở SOP khi trial dừng lúc MAC đang chờ (khớp T-8, trái quy ước AXIS).
-- R-09: `INJ_DROP_N` = 1; R-10: chưa có số synth.
-- ADR-015 (PROPOSED): kiến trúc lập kế hoạch chạy trước, checksum cuối ở chu kỳ SOP.
+- Q-40: hạ `tvalid` ở SOP khi trial dừng lúc MAC đang chờ (khớp T-8, trái quy ước AXIS).
+- R-10: `INJ_DROP_N` = 1; R-11: chưa có số synth.
+- ADR-016 (PROPOSED): kiến trúc lập kế hoạch chạy trước, checksum cuối ở chu kỳ SOP.
