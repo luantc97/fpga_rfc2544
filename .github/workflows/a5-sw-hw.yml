@@ -1,0 +1,23 @@
+name: a5-sw-hw
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  go-hw:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sw
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      # Test slow path tạo user namespace (TAP, netns, ARP/NDP, ping với kernel thật); Ubuntu chặn mặc định qua AppArmor.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - run: go vet ./internal/... ./cmd/tphw
+      - run: go test -race -count=1 -v ./internal/hal/... ./internal/port/... ./internal/trial/... ./internal/portmode/... ./internal/macdrv/... ./internal/slowpath/... ./internal/device/... ./internal/sim/...
+      - name: build tĩnh arm64
+        run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -o /tmp/tphw ./cmd/tphw && file /tmp/tphw
