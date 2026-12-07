@@ -1,0 +1,20 @@
+{
+  "name": "Mẫu RFC 2544 — latency",
+  "description": "Latency (RFC 2544 §26.2) tại throughput đo trước, 20 lần × 120 s",
+  "config": {
+    "name": "Mẫu RFC 2544 — latency",
+    "profile": "rfc2544",
+    "ip_version": 4,
+    "direction": "bidir",
+    "frame_sizes": [64, 128, 256, 512, 1024, 1280, 1518],
+    "mode": "latency",
+    "rate": { "start": 10, "step": 10, "max": 100, "step_fine": null },
+    "trial_s": 60,
+    "loss_max_pct": 0,
+    "learn_wait_s": 2,
+    "settle_s": 5,
+    "broadcast_pct": 0,
+    "throughput": { "search": "binary", "resolution_pct": 0.1, "search_trial_s": 60 },
+    "latency": { "rate_from": "throughput", "rate_pct": null, "repeats": 20, "latency_s": 120, "dut_type": "store_and_forward" }
+  }
+}

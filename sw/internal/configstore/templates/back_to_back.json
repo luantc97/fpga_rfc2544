@@ -1,0 +1,19 @@
+{
+  "name": "Mẫu RFC 2544 — back-to-back",
+  "description": "Back-to-back (RFC 2544 §26.4), chùm tối đa 2 s, 50 lần",
+  "config": {
+    "name": "Mẫu RFC 2544 — back-to-back",
+    "profile": "rfc2544",
+    "ip_version": 4,
+    "direction": "bidir",
+    "frame_sizes": [64, 128, 256, 512, 1024, 1280, 1518],
+    "mode": "back_to_back",
+    "rate": { "start": 10, "step": 10, "max": 100, "step_fine": null },
+    "trial_s": 60,
+    "loss_max_pct": 0,
+    "learn_wait_s": 2,
+    "settle_s": 5,
+    "broadcast_pct": 0,
+    "back_to_back": { "b2b_max_s": 2, "repeats": 50, "resolution_frames": null }
+  }
+}
