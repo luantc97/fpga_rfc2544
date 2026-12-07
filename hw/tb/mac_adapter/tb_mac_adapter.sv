@@ -6,7 +6,7 @@
 // Các bước (in PASS/FAIL, cuối cùng "ALL PASS" hoặc mã thoát ≠ 0):
 //  1. Toàn vẹn: khung 14…1614 B (quét 14…70, mọi biên, 400 khung ngẫu nhiên), IP rớt tready 20 %, RX ngắt quãng 20 %,
 //     nguồn thỉnh thoảng rút tvalid ở SOP trước handshake. Khung < 60 B ra đúng 60 B, byte đệm = 0; khung khác giữ nguyên.
-//  2. Phía IP: không vi phạm giao thức (proto_err = 0, nên không khung nào < 60 B) và không lần rút tvalid nào (Q-21).
+//  2. Phía IP: không vi phạm giao thức (proto_err = 0, nên không khung nào < 60 B) và không lần rút tvalid nào (Q-42).
 //  3. Line rate: khung 64 B liền nhau, IP không rớt tready: số khung IP nhận = cửa sổ × BPC / 88 (lệch ≤ 1).
 //  4. Tín hiệu bên cạnh: link_up, block_lock, speed_act; dp_reset → reset IP; PG292: mã mode 1G/10G hai chiều.
 module tb_mac_adapter;

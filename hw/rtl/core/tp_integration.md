@@ -20,7 +20,7 @@ tp_top                       (NP cổng, DW = 8 bản 10G / 32 bản 40G)
 Adapter MAC (`hw/rtl/mac_pg292/tp_mac_pg292.sv`, `hw/rtl/mac_pg211/tp_mac_pg211.sv`, phần chung
 `tp_mac_axis_bridge.sv`) và FIFO slow path nằm ngoài `tp_top`, nối vào cổng C3. Cấu hình IP bắt buộc khi dựng BD:
 chèn FCS ở TX (`ctl_tx_fcs_ins_enable = 1`), bỏ FCS ở RX (`ctl_rx_delete_fcs = 1`); PG211 chọn AXIS 256 bit thường
-(Q-26). Tên cổng IP trong adapter là tên theo tài liệu, chưa đối chiếu template Vivado (Q-25, Q-26).
+(Q-47). Tên cổng IP trong adapter là tên theo tài liệu, chưa đối chiếu template Vivado (Q-46, Q-47).
 
 ## 2. Miền clock
 
@@ -31,7 +31,7 @@ chèn FCS ở TX (`ctl_tx_fcs_ins_enable = 1`), bỏ FCS ở RX (`ctl_rx_delete_
 | `txk_clk[k]` | adapter (clock TX của IP) | generator, `tx_ts` |
 | `rxk_clk[k]` | adapter (clock RX của IP) | bộ phân loại, checker, `rx_ts` |
 
-Tín hiệu bên cạnh C3 (`link_up`, `block_lock`, `speed_act`, `mod_*`) coi là bất đồng bộ, lõi tự đồng bộ (Q-20).
+Tín hiệu bên cạnh C3 (`link_up`, `block_lock`, `speed_act`, `mod_*`) coi là bất đồng bộ, lõi tự đồng bộ (Q-41).
 
 ## 3. Danh sách CDC
 

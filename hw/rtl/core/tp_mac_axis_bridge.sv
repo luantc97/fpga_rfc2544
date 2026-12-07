@@ -4,7 +4,7 @@
 //
 // TX (miền txk_clk):
 //  - Một tầng thanh ghi. Beat chỉ vào thanh ghi khi lõi handshake, và giữ nguyên tới khi IP handshake. Vì vậy IP không
-//    bao giờ thấy tvalid rút lại trước handshake (Q-21), dù lõi có rút. Không mất thông lượng: s_tready = !o_valid ||
+//    bao giờ thấy tvalid rút lại trước handshake (Q-42), dù lõi có rút. Không mất thông lượng: s_tready = !o_valid ||
 //    m_tready (đường tổ hợp một cổng).
 //  - Đệm khung ngắn lên 60 B (cộng FCS của MAC = 64 B trên dây), theo §8.1 "adapter phải bảo đảm khung ra dây ≥ 64 B":
 //    byte đệm = 0. Chỉ slow path mới gửi khung < 60 B; khung đo của lõi luôn ≥ 60 B nên đi qua nguyên vẹn.

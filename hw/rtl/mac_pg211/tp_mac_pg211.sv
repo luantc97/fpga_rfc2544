@@ -7,7 +7,7 @@
 //  - ctl_rate_mode = 1 (40G), tĩnh. Mode cố định 40G nên speed_req bỏ qua, speed_act = 40G.
 //  - Clock AXIS: tx_clk_out / rx_clk_out. Tần số ở cấu hình 40G 256 bit chưa chắc (bảng trễ PG211 v3.0 ghi 312,5 MHz;
 //    256 bit × 156,25 MHz đã đủ 40 Gb/s). Lõi không giả định: PORT_CLK_HZ đo bằng tp_freqmeter, OOC phải chạy ở tần số
-//    thật (R-01). Q-26.
+//    thật (R-01). Q-47.
 //  - tx tuser = 1 ở beat cuối: IP thay beat cuối bằng mã lỗi → adapter giữ 0. tvalid rớt giữa khung là underrun.
 //  - "Phải phản ứng ngay khi tx_axis_tready xuống": thanh ghi trong tp_mac_axis_bridge giữ beat, đúng quy tắc AXIS.
 //  - rx tuser = 1 ở beat cuối: khung lỗi (FCS, độ dài, mã 64B/66B) → C3 rx_tuser.

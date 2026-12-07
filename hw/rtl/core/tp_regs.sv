@@ -9,7 +9,7 @@
 //  - Cấu hình cổng sang miền cổng: mỗi lần đổi, gửi cả khối tp_pcfg_t qua tp_cdc_bus (trong tp_port) kèm cờ hợp lệ;
 //    START chỉ chuyển sang tp_trial khi mọi cổng đã nhận bản mới nhất (tối đa CFG_TIMEOUT_AXIL_CYCLES chu kỳ, quá thì
 //    REJECTED: cổng không có clock).
-//  - START bị từ chối (TRIAL_STATUS.REJECTED, ghi chú Q-22): mask rỗng; cổng phát có IP_VER = 6 và IP_SIZE < 64;
+//  - START bị từ chối (TRIAL_STATUS.REJECTED, ghi chú Q-43): mask rỗng; cổng phát có IP_VER = 6 và IP_SIZE < 64;
 //    cổng phát đang DP_RESET; TRIAL_LEAD < MIN_LEAD_TICKS; cấu hình không tới được cổng. START khi đang khóa: bỏ qua.
 //  - CLEAR khi đang khóa: bỏ qua, set CFG_ERR.
 //  - Trạng thái trial (BUSY, DONE, ABORTED, LEARN_MODE, START_TB, END_TB) đi một khối qua tp_cdc_bus nên luôn nhất quán.

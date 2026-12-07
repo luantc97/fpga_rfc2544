@@ -61,7 +61,7 @@ module tp_port
   input  logic            slow_tx_tvalid,
   output logic            slow_tx_tready,
   output logic            gen_active,     // gen_busy (txk)
-  output logic            gen_underrun,   // dính, chỉ để gỡ lỗi (chưa có bit C2, Q-17 của A2)
+  output logic            gen_underrun,   // dính, chỉ để gỡ lỗi (chưa có bit C2, Q-39 của A2)
   // ---- RX, miền rxk_clk: C3 §8.2 từ adapter; slow RX ra
   input  logic            rxk_clk,
   input  logic [8*DW-1:0] rx_tdata,

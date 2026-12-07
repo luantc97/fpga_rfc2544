@@ -297,12 +297,12 @@ def check_trial(i: int, t: Trial, sec: Section, dw: int) -> list[str]:
         # (2) thứ tự loại/seq và tx_ts so với mô hình
         g_struct = [(g[0], g[1]) for g in got]
         r_struct = [(fr.kind, fr.seq) for fr in ref.frames]
-        # Trial dừng theo DURATION: lệch một tick ở nhịp MAC (Q-23) có thể làm RTL phát thêm/bớt đúng một khung
+        # Trial dừng theo DURATION: lệch một tick ở nhịp MAC (Q-44) có thể làm RTL phát thêm/bớt đúng một khung
         # ở cuối. Chấp nhận nếu phần chung trùng hoàn toàn và chỉ khác ±1 khung cuối; ghi INFO.
         dur_tail = (t.duration > 0 and abs(len(g_struct) - len(r_struct)) <= 1
                     and g_struct[:len(r_struct)] == r_struct[:len(g_struct)])
         if g_struct != r_struct and dur_tail:
-            infos.append(f"p{k + 1} theo DURATION: RTL {len(g_struct)} khung, mô hình {len(r_struct)} (Q-23)")
+            infos.append(f"p{k + 1} theo DURATION: RTL {len(g_struct)} khung, mô hình {len(r_struct)} (Q-44)")
         if g_struct != r_struct and not dur_tail:
             n = next((x for x in range(min(len(g_struct), len(r_struct))) if g_struct[x] != r_struct[x]),
                      min(len(g_struct), len(r_struct)))
@@ -310,7 +310,7 @@ def check_trial(i: int, t: Trial, sec: Section, dw: int) -> list[str]:
                         f"{r_struct[n:n + 3]} (RTL {len(g_struct)}, mô hình {len(r_struct)})")
         elif t.exact_timing:
             # Thời điểm phát phụ thuộc cách MAC giữ nhịp. tp_mac_model và mô hình khác nhau đúng một điểm: mô hình
-            # khởi tạo mac_credit = wire ở đầu trial, còn MAC rảnh lâu có thêm một chu kỳ (Q-23). Nên chỉ báo INFO.
+            # khởi tạo mac_credit = wire ở đầu trial, còn MAC rảnh lâu có thêm một chu kỳ (Q-44). Nên chỉ báo INFO.
             g_ts = [g[2] for g in got]
             r_ts = [fr.sop_tb for fr in ref.frames]
             if g_ts != r_ts:

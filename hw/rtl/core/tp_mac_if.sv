@@ -26,11 +26,11 @@
 //   stat_rx_pause         adapter → lõi   xung khi MAC nhận PAUSE (0 nếu IP không có)
 //   pma_loopback          lõi → adapter   dự trữ (loopback thường điều khiển qua thanh ghi IP từ macdrv)
 //
-// Miền clock của tín hiệu bên cạnh: §8.3 chưa nêu (Q-20). Quy ước đề xuất, lõi dùng cho tới khi có trả lời: lõi coi
+// Miền clock của tín hiệu bên cạnh: §8.3 chưa nêu (Q-41). Quy ước đề xuất, lõi dùng cho tới khi có trả lời: lõi coi
 // mọi tín hiệu bên cạnh adapter → lõi là bất đồng bộ và tự đồng bộ 2 tầng trước khi dùng; tín hiệu lõi → adapter
 // (speed_req, dp_reset, pma_loopback) là mức tĩnh, đổi hiếm, adapter tự đồng bộ sang miền của IP.
 //
-// TX ở SOP (Q-21): "tvalid liên tục từ SOP tới tlast" tính từ chu kỳ handshake của beat SOP. Trước handshake SOP, lõi
+// TX ở SOP (Q-42): "tvalid liên tục từ SOP tới tlast" tính từ chu kỳ handshake của beat SOP. Trước handshake SOP, lõi
 // được rút tvalid (generator làm vậy khi trial dừng đúng lúc MAC chưa nhận). tp_mac_model chấp nhận và đếm
 // sop_withdraw; adapter phải bảo đảm IP thật không thấy một khung dở.
 

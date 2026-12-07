@@ -371,7 +371,7 @@ module tp_mac_model
       // --- Kiểm giao thức C3 phía lõi
       if (p_valid && !p_ready) begin
         if (!tx_tvalid) begin
-          // Rút tvalid trước handshake. Ở SOP: chấp nhận (C3 v1.0 cho phép, xem Q-21), chỉ đếm; giữa khung: lỗi.
+          // Rút tvalid trước handshake. Ở SOP: chấp nhận (C3 v1.0 cho phép, xem Q-42), chỉ đếm; giữa khung: lỗi.
           if (tx_in_frame || STRICT_AXIS) report("tx_tvalid rơi khi chưa có tready");
           else c_sop_withdraw++;
         end else if (tx_tdata != p_data || tx_tkeep != p_keep || tx_tlast != p_last)

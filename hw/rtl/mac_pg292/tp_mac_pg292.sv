@@ -14,7 +14,7 @@
 //  - Đổi mode 1G/10G (Q-01): PG292 có tùy chọn "Runtime Switch 1G/10G" nhưng cách điều khiển chưa rõ (example design
 //    có GPIO mode_change / core_speed; có thanh ghi STAT_CORE_SPEED_REG 0x0180). Adapter chỉ chuyển tiếp:
 //    ip_core_speed (trạng thái, mã PG292 01 = 1G, 10 = 10G) → speed_act; speed_req → ip_core_speed_req (cùng mã).
-//    Việc thực sự cấu hình IP nằm ở macdrv/pg292 (A5) qua AXI-Lite của IP. Xem Q-25.
+//    Việc thực sự cấu hình IP nằm ở macdrv/pg292 (A5) qua AXI-Lite của IP. Xem Q-46.
 //  - Ở 1G giao diện có còn 64 bit và tready có điều nhịp không (Q-02): chưa tìm thấy trong tài liệu đã đọc. Adapter
 //    không phụ thuộc: lõi luôn tôn trọng tready; shaper tính theo PORT_CLK_HZ đo được.
 //  - Đệm khung ngắn: không tìm thấy điều khiển pad của PG292 → adapter tự đệm lên 60 B (tp_mac_axis_bridge).
@@ -64,7 +64,7 @@ module tp_mac_pg292 #(
   input  logic            ip_rx_axis_tuser,
   input  logic            ip_stat_rx_status,
   input  logic            ip_stat_rx_block_lock,
-  input  logic [1:0]      ip_core_speed,       // mã PG292: 01 = 1G, 10 = 10G (Q-25)
+  input  logic [1:0]      ip_core_speed,       // mã PG292: 01 = 1G, 10 = 10G (Q-46)
   output logic [1:0]      ip_core_speed_req,   // cùng mã
   output logic            ip_tx_reset,         // tới tx_reset của IP (mức cao)
   output logic            ip_rx_reset,         // tới rx_reset của IP
@@ -101,7 +101,7 @@ module tp_mac_pg292 #(
     .tx_padded
   );
 
-  // Tín hiệu bên cạnh: lõi tự đồng bộ (Q-20), ở đây chỉ đổi mã.
+  // Tín hiệu bên cạnh: lõi tự đồng bộ (Q-41), ở đây chỉ đổi mã.
   always_comb begin
     unique case (ip_core_speed)
       2'b01:   speed_act = TP_SPEED_1G;
