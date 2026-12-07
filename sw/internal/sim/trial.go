@@ -215,6 +215,11 @@ func (d *Device) buildFlow(r *trialRun, p hw.PortID, dur, ph2 float64) *flowRun 
 		f.outages = append(f.outages, interval{0, math.Inf(1)})
 	}
 	for _, o := range d.outages {
+		// Bỏ các lần reset đã xong trước trial: chúng không ảnh hưởng và làm mất đường tắt "trạng thái lặp" của chùm
+		// trong flow.evaluate (bài burst sau một bài reset chậm đi hàng trăm lần).
+		if o.b <= r.t0 {
+			continue
+		}
 		f.outages = append(f.outages, interval{o.a - r.t0, o.b - r.t0})
 	}
 	inj := sp.cfg[regs.PInjCtrl]

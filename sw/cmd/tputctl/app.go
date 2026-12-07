@@ -301,8 +301,10 @@ func (a *app) status(args []string) error {
 			BuildID   uint32 `json:"build_id"`
 		} `json:"device"`
 		Ports []struct {
-			Name, Link, Speed, SpeedSetting, SpeedSource string
-			Module                                       struct {
+			Name, Link, Speed string
+			SpeedSetting      string `json:"speed_setting"`
+			SpeedSource       string `json:"speed_source"`
+			Module            struct {
 				Present      bool
 				Vendor, Part string
 			}

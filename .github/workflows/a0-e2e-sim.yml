@@ -1,0 +1,43 @@
+name: e2e-sim
+
+# E2E-2b (docs/07 §5): tputd -sim (daemon + engine + API thật trên phần cứng mô phỏng) + tputctl, một bài mỗi mode RFC.
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  e2e-sim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install jsonschema
+      - name: gofmt
+        run: test -z "$(gofmt -l sw/internal/daemon sw/cmd/tputd sw/cmd/tputctl sw/internal/sim)"
+      - name: build (amd64 + arm64 tĩnh)
+        working-directory: sw
+        run: |
+          go vet ./internal/daemon/... ./cmd/tputd/...
+          go build ./...
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o /tmp/tputd-arm64 ./cmd/tputd
+      - name: go test (daemon E2E trong tiến trình, -race)
+        working-directory: sw
+        run: E2E_OUT=/tmp/e2e-go go test -race -count=1 ./internal/daemon/... ./internal/sim/...
+      - name: kết quả từ go test hợp lệ schema
+        run: python3 -m tools.e2e.check_results /tmp/e2e-go/*.json
+      - name: tputd -sim + tputctl (tools/e2e/sim_e2e.sh)
+        run: tools/e2e/sim_e2e.sh /tmp/e2e-cli
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-sim-results
+          path: |
+            /tmp/e2e-go
+            /tmp/e2e-cli/*.json
+            /tmp/e2e-cli/*.log
