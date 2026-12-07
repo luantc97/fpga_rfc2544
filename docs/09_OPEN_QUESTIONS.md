@@ -188,3 +188,24 @@ Engine có `LoadCalibration`/`SaveCalibration` ghi một file JSON riêng (đư�
 **Q-38 — Thiết bị giả cho test engine** · A6 nêu · thông tin
 `sw/internal/engine/fakehw` là bản giả gọn, tất định, dùng riêng cho test engine và so với `tools/ref/dut.py` số
 nguyên-với-số nguyên. Bản giả sản phẩm (`sw/internal/sim` của A5) vẫn là chuẩn cho demo và kiểm tra đầu-cuối.
+## 7. Câu hỏi phát sinh khi làm M2 — A3 (RTL RX)
+
+**Q-17 — Bản máy đọc được của C3 (`tp_mac_if.sv`, `tp_mac_model.sv`) chưa có trong nhánh chính** · A3 nêu, A4 · cần
+trước M3
+`07` §2 và M1 giao cho A4 hai file này, nhưng `main` chưa có. A3 viết `tp_rx` theo đúng danh sách tín hiệu `02` §8.2 và
+dùng bộ lái AXIS riêng trong testbench (`rx_tvalid` ngắt quãng ngẫu nhiên, byte ngoài `tkeep` là rác, khung nhỏ nhất liền
+nhau).
+Đề xuất: A4 giao hai file; A3 chạy lại testbench với `tp_mac_model` khi có (không đổi giao diện `tp_rx`).
+
+**Q-18 — Tín hiệu `stat_rx_pause` của adapter (`02` §8.3) có cộng vào `pause_rx` không?** · A3 nêu, A4 tra PG292/PG211 ·
+trước M4
+Mô hình và vector đếm `pause_rx` theo EtherType 0x8808 của khung đi lên AXIS (L-7). Nếu IP Ethernet tự xử lý PAUSE và
+không đưa khung lên AXIS, `pause_rx` luôn bằng 0; nếu vừa đưa khung lên vừa phát xung thì cộng cả hai sẽ đếm đôi.
+Đề xuất: `tp_rx` chỉ đếm theo EtherType (đã làm); nếu A4 xác nhận IP bỏ khung PAUSE trước AXIS thì thêm cổng
+`stat_rx_pause` vào `tp_rx` và cộng xung đó (thay đổi nhỏ, chỉ trong A3/A4, không đổi C2).
+
+**Q-19 — Dung lượng bộ đệm slow RX tính theo byte hay theo beat?** · A3 nêu, A0 xác nhận · không chặn
+`02` §4.1 chỉ nói "đầy thì bỏ cả gói". Mô hình (`classifier.py`, `slow_capacity_bytes`) tính theo byte; RTL tính theo beat:
+khung `L` byte chiếm `ceil(L/DW)` mục, dung lượng `SLOW_BYTES/DW` mục, cộng một beat ở thanh ghi đầu ra. Vector của A1
+không kiểm tràn nên không lệch. Hai cách chỉ khác ở biên tràn.
+Đề xuất: chấp nhận cách tính theo beat cho RTL; testbench A3 kiểm tràn bằng mô hình theo beat (`hw/tb/rx/rx_stim.py`).

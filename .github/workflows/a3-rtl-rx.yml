@@ -1,0 +1,19 @@
+name: rtl-rx
+
+on:
+  push:
+    paths: ["hw/rtl/core/**", "hw/tb/rx/**", "model/**", "vectors/**", ".github/workflows/a3-rtl-rx.yml"]
+  pull_request:
+    paths: ["hw/rtl/core/**", "hw/tb/rx/**", "model/**", "vectors/**", ".github/workflows/a3-rtl-rx.yml"]
+
+jobs:
+  rx:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cài Verilator
+        run: sudo apt-get update && sudo apt-get install -y verilator
+      - name: Lint (DW = 8, 32)
+        run: make -C hw/tb/rx lint
+      - name: Kiểm bit-exact với mô hình và vector (DW = 8, 32)
+        run: make -C hw/tb/rx test
