@@ -1,6 +1,6 @@
 # Hợp đồng C4 — REST API + WebSocket của tputd (docs/06_RESULT_API.md §4–5, §7).
 # Chủ sở hữu: A7. Nguồn thật là tài liệu 06; file này phải khớp nó (test sw/internal/api/openapi_test.go đối chiếu với
-# các route mà server đăng ký). Các mục ghi "bổ sung (Q-17)" là phần v1.1 theo ADR-015 (đã duyệt 04/12/2026).
+# các route mà server đăng ký). Các mục ghi "bổ sung (Q-48)" là phần v1.1 theo ADR-015 (đã duyệt 04/12/2026).
 openapi: 3.1.0
 info:
   title: tputd API
@@ -57,7 +57,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "429":
-          description: Bị khóa 5 phút sau 5 lần sai liên tiếp từ một địa chỉ (mã `locked`, bổ sung Q-17)
+          description: Bị khóa 5 phút sau 5 lần sai liên tiếp từ một địa chỉ (mã `locked`, bổ sung Q-48)
           headers:
             Retry-After: { schema: { type: integer } }
           content:
@@ -98,7 +98,7 @@ paths:
   /auth/me:
     get:
       tags: [auth]
-      summary: Người đang gọi (bổ sung Q-17)
+      summary: Người đang gọi (bổ sung Q-48)
       x-role: viewer
       responses:
         "200":
@@ -731,7 +731,7 @@ paths:
         "409": { $ref: "#/components/responses/Conflict" }
     delete:
       tags: [admin]
-      summary: Xóa tài khoản (bổ sung Q-17); không xóa được admin cuối cùng
+      summary: Xóa tài khoản (bổ sung Q-48); không xóa được admin cuối cùng
       x-role: admin
       responses:
         "204": { description: Đã xóa }
@@ -740,7 +740,7 @@ paths:
   /tokens:
     get:
       tags: [admin]
-      summary: Danh sách token API (bổ sung Q-17, SEC-07)
+      summary: Danh sách token API (bổ sung Q-48, SEC-07)
       x-role: admin
       responses:
         "200":
@@ -756,7 +756,7 @@ paths:
                     items: { $ref: "#/components/schemas/Token" }
     post:
       tags: [admin]
-      summary: Tạo token API; chuỗi token chỉ trả một lần (bổ sung Q-17)
+      summary: Tạo token API; chuỗi token chỉ trả một lần (bổ sung Q-48)
       x-role: admin
       requestBody:
         required: true
@@ -784,7 +784,7 @@ paths:
   /tokens/{id}:
     delete:
       tags: [admin]
-      summary: Thu hồi token (bổ sung Q-17)
+      summary: Thu hồi token (bổ sung Q-48)
       x-role: admin
       parameters:
         - name: id
@@ -824,7 +824,7 @@ paths:
   /system/tls:
     get:
       tags: [admin]
-      summary: Chứng chỉ HTTPS đang dùng (bổ sung Q-17, SEC-01)
+      summary: Chứng chỉ HTTPS đang dùng (bổ sung Q-48, SEC-01)
       x-role: admin
       responses:
         "200":
@@ -834,7 +834,7 @@ paths:
               schema: { $ref: "#/components/schemas/TLSInfo" }
     put:
       tags: [admin]
-      summary: Tải chứng chỉ riêng lên (cert_pem + key_pem) hoặc thân rỗng {} để sinh lại chứng chỉ tự ký (bổ sung Q-17)
+      summary: Tải chứng chỉ riêng lên (cert_pem + key_pem) hoặc thân rỗng {} để sinh lại chứng chỉ tự ký (bổ sung Q-48)
       x-role: admin
       requestBody:
         required: true
@@ -973,7 +973,7 @@ components:
               type: string
               enum: [invalid_config, busy, not_found, link_down, unauthorized, forbidden, hw_error,
                      bad_request, conflict, too_large, locked, password_change_required, read_only, internal]
-              description: Bảy mã đầu có trong 06 §4; các mã sau là bổ sung (Q-17)
+              description: Bảy mã đầu có trong 06 §4; các mã sau là bổ sung (Q-48)
             message: { type: string }
             fields:
               type: array
@@ -1160,7 +1160,7 @@ components:
           enum: [test_started, size_started, probe_done, trial_started, trial_progress, trial_done, size_done,
                  test_done, link_change, speed_change, module_change, neighbor_change, warning, error,
                  operator_action, resync]
-          description: resync chỉ có trên WebSocket (bổ sung Q-17)
+          description: resync chỉ có trên WebSocket (bổ sung Q-48)
         t: { type: string, format: date-time }
         data: { type: object }
     User:

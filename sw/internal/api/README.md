@@ -1,20 +1,20 @@
 # A7 — REST API + WebSocket (C4), kho cấu hình, CLI
 
 Hợp đồng: C4 (`docs/06_RESULT_API.md` §4–5, §7; bản máy đọc `schema/openapi.yaml`); bổ sung v1.1 (đã duyệt) ở
-`docs/adr/ADR-015-c4-bo-sung.md` (Q-17).
+`docs/adr/ADR-015-c4-bo-sung.md` (Q-48).
 
 ## Gói
 
 | Gói | Nội dung |
 |---|---|
 | `sw/internal/api` | Server: route, quyền, CSRF, lỗi, mọi handler `06` §4, WebSocket `/ws`, HTTPS (`TLSManager`), nghe đúng địa chỉ (`ListenAddrs`, `ListenUnix`), `FileNetwork` |
-| `sw/internal/api/backend.go` | Interface phía API: `Engine`, `Device`, `Network`, lỗi chuẩn (Q-18) |
+| `sw/internal/api/backend.go` | Interface phía API: `Engine`, `Device`, `Network`, lỗi chuẩn (Q-49) |
 | `sw/internal/api/auth` | Tài khoản (bcrypt cost 10), token API, phiên cookie 8 h, khóa 5 lần/5 phút, nhật ký kiểm toán JSONL |
 | `sw/internal/api/events` | Vòng đệm sự kiện ≥ 4096 có `seq`, thuê bao WebSocket |
-| `sw/internal/api/ws` | WebSocket RFC 6455 tối thiểu, chỉ thư viện chuẩn (Q-20) |
+| `sw/internal/api/ws` | WebSocket RFC 6455 tối thiểu, chỉ thư viện chuẩn (Q-51) |
 | `sw/internal/api/apitest` | Engine + thiết bị GIẢ để test và chạy thử web |
 | `sw/internal/configstore` | Cấu hình đã lưu `06` §4.1: lưu/sửa/xóa/tải về/tải lên, 7 mẫu chỉ đọc |
-| `sw/internal/webui` | Nhúng `web/` bằng `go:embed` qua `go generate` (Q-19) |
+| `sw/internal/webui` | Nhúng `web/` bằng `go:embed` qua `go generate` (Q-50) |
 | `sw/internal/apiclient` | Client Go (socket Unix hoặc HTTPS + token), WebSocket tự nối lại và lấy bù theo `seq` |
 | `sw/cmd/tputctl` | CLI `06` §6.1, mọi lệnh có `--output json` |
 | `sw/cmd/tput-apimock` | API thật trên backend giả, cho A8 phát triển web khi chưa có `tputd -sim` |
@@ -57,7 +57,7 @@ Adapter: engine thật → `api.Engine`, `device`/`slowpath` → `api.Device`. L
 | SEC-08 | `ListenAddrs` chỉ trả eth0 + 127.0.0.1 | `TestListenAddrs` (quét cổng từ p1/p2 thì chờ board, AC-20) |
 | SEC-09 | Kiểm toán: login ok/fail, logout, đổi mật khẩu, tài khoản, token, cổng, bài đo, cấu hình, mạng, TLS | `TestAuditNoSecrets`, `TestLoginMustChangeAndCookie` |
 | SEC-10 | `/debug/*` 404 khi không `--debug`, chỉ admin | `TestSystemAndDebug` |
-| SEC-11 | `auth.Store.ResetAdmin`; lệnh console thuộc `cmd/tputd` (Q-22) | `TestPasswordStorageAndReset` |
+| SEC-11 | `auth.Store.ResetAdmin`; lệnh console thuộc `cmd/tputd` (Q-53) | `TestPasswordStorageAndReset` |
 
 Thêm: header `Content-Security-Policy`, `X-Frame-Options: DENY`, `nosniff`, `Cache-Control: no-store` cho API
 (`TestWebAndHeaders`); Origin của WebSocket phải cùng host.

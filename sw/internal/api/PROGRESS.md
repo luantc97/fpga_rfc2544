@@ -19,9 +19,9 @@ Cập nhật: 2026-12-04.
 ## Chỉ kiểm bằng backend giả
 
 - Mọi thao tác thật của engine (A6) và cổng/slow path (A5) đi qua `apitest`; nối thật là việc của daemon (README §Nối
-  vào daemon). Mẫu có sẵn chưa được kiểm bằng schema thật của A6 (Q-21).
+  vào daemon). Mẫu có sẵn chưa được kiểm bằng schema thật của A6 (Q-52).
 
 ## Chờ
 
-- Q-18…Q-22 (A0/A5/A6/A8).
+- Q-49…Q-53 (A0/A5/A6/A8).
 - AC-18/AC-20/AC-25 phần "trên board": cần tputd thật và board (M4).

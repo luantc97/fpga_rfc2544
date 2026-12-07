@@ -110,9 +110,11 @@ triển/CI, không vào sản phẩm.
 Đề xuất: đồng ý.
 **→ ĐÃ TRẢ LỜI 04/12/2026:** Chủ dự án đồng ý (ADR-014 ACCEPTED).
 
-## 5. Câu hỏi phát sinh khi làm M2 — A7 (API + CLI)
+## 10. Câu hỏi phát sinh khi làm M2 — A7 (API + CLI)
 
-**Q-17 — Duyệt ADR-015: bổ sung C4 lên v1.1** · chủ dự án · trước khi ghép A7
+Số Q đã đánh lại khi ghép vào `main` (07/12/2026): Q-17…Q-22 → Q-48…Q-53.
+
+**Q-48 — Duyệt ADR-015: bổ sung C4 lên v1.1** · chủ dự án · trước khi ghép A7
 Cài đặt cần thêm vài thứ `06` §4 chưa ghi: 7 mã lỗi (`conflict`, `too_large`, `locked`, `password_change_required`,
 `read_only`, `bad_request`, `internal`), `GET /auth/me`, `DELETE /users/{name}` (CLI `user rm` đã có trong §6.1),
 `/tokens` (SEC-07), `/system/tls` (SEC-01), và vài làm rõ (`/tests/current`, `resync` trên WebSocket, JSON Pointer cho
@@ -120,32 +122,32 @@ Cài đặt cần thêm vài thứ `06` §4 chưa ghi: 7 mã lỗi (`conflict`, 
 Đề xuất: đồng ý; A7 đã cài đặt và test theo phương án này.
 **→ ĐÃ TRẢ LỜI 04/12/2026:** Chủ dự án đồng ý (ADR-015 ACCEPTED); C4 lên v1.1, `06` §4–5 đã cập nhật.
 
-**Q-18 — Ranh giới Go giữa API và engine/daemon chưa có hợp đồng** · A0 · trước M3
+**Q-49 — Ranh giới Go giữa API và engine/daemon chưa có hợp đồng** · A0 · trước M3
 C6 chỉ phủ thao tác lớp phần cứng cho engine. API cần gọi engine (bắt đầu, dừng, xác nhận người vận hành, kiểm cấu hình,
 ước lượng, danh sách/kết quả, hiệu chuẩn, selftest) và quản lý cổng (đặt IP/MAC, resolve, apply, ping, neighbor).
 Đề xuất (đã làm): A7 khai báo interface phía người dùng `api.Engine`, `api.Device`, `api.Network` trong
 `sw/internal/api/backend.go` cùng lỗi chuẩn (`ErrBusy`, `ErrNotFound`, `ErrLinkDown`, `ErrHW`, `*ValidationError`);
 daemon (A5) viết adapter mỏng nối engine A6 và `device`/`slowpath` vào đó. Có thể coi file này là phần Go của C4.
 
-**Q-19 — Web nằm ở `web/` nhưng `go.mod` ở `sw/`, `go:embed` không với ra ngoài module** · A0, A8 · trước A8
+**Q-50 — Web nằm ở `web/` nhưng `go.mod` ở `sw/`, `go:embed` không với ra ngoài module** · A0, A8 · trước A8
 Đề xuất (đã làm): giữ mã web ở `web/` như `02`/CLAUDE.md; gói `sw/internal/webui` nhúng `dist/`, được điền bằng
 `go generate ./internal/webui` (chép `../web`, bỏ file ẩn và thư mục `tests/`). `dist/` bị git bỏ qua trừ `.keep`;
 chưa đóng gói thì trang gốc báo cách làm, API vẫn chạy. Script build bản phát hành phải chạy `go generate` trước
 `go build`. `tput-apimock -webdir ../web` phục vụ thẳng thư mục khi phát triển.
 
-**Q-20 — Thư viện WebSocket (ADR-011: "chọn ở M1") chưa được chọn** · A0 · trước khi ghép A7
+**Q-51 — Thư viện WebSocket (ADR-011: "chọn ở M1") chưa được chọn** · A0 · trước khi ghép A7
 Đề xuất (đã làm): không dùng thư viện ngoài; `sw/internal/api/ws` là cài đặt RFC 6455 tối thiểu (~300 dòng, chỉ thư
 viện chuẩn) cho server và client tputctl, có test khung phân mảnh, ping/pong, close, mask, giới hạn kích thước. Ít phụ
 thuộc hơn và không phải vendor thêm. Nếu muốn dùng thư viện thì cần ADR và chỉ phải thay gói này.
 
-**Q-21 — Cho engine (A6): định dạng đường dẫn lỗi và nội dung mẫu có sẵn** · A6 xác nhận · trước M2 E2E-2b
+**Q-52 — Cho engine (A6): định dạng đường dẫn lỗi và nội dung mẫu có sẵn** · A6 xác nhận · trước M2 E2E-2b
 - `api.Engine.Validate` nên trả đường dẫn JSON Pointer tương đối trong cấu hình (`/rate/start`); kho cấu hình thêm tiền
   tố `/config`. Dạng chấm (`rate.start`) cũng được đổi tự động.
 - 7 mẫu chỉ đọc (`sw/internal/configstore/templates/*.json`, một cho mỗi mode, theo mặc định `rfc2544` của `05` §1) được
   viết theo tên trường của `05` §1 khi chưa có `schema/test_config.schema.json`. Khi engine có, `Store.CheckBuiltins`
   phải trả rỗng; A0 nên đưa vào E2E-2b. Sai tên trường thì A7 sửa mẫu.
 
-**Q-22 — Cho daemon (A5): áp địa chỉ eth0 và đặt lại mật khẩu qua console** · A0 phân công · trước M4
+**Q-53 — Cho daemon (A5): áp địa chỉ eth0 và đặt lại mật khẩu qua console** · A0 phân công · trước M4
 - `PUT /system/network` hiện chỉ lưu file (`api.FileNetwork`); cổng nghe/HTTP có hiệu lực khi daemon khởi động lại.
   Áp địa chỉ `eth0` ngay cần hook `FileNetwork.Apply` (netlink) — chưa ai được giao trong `07`. Đề xuất: A5 viết hook
   này cùng cmd/tputd.
