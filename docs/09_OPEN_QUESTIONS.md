@@ -110,7 +110,7 @@ triển/CI, không vào sản phẩm.
 Đề xuất: đồng ý.
 **→ ĐÃ TRẢ LỜI 04/12/2026:** Chủ dự án đồng ý (ADR-014 ACCEPTED).
 
-## 5. Câu hỏi phát sinh ở A6 (engine, kết quả, C5)
+## 6. Câu hỏi phát sinh khi làm M2 — A6 (engine, kết quả, C5)
 
 Số bắt đầu từ Q-30 để không trùng số với các luồng khác đang mở song song (Q-17…Q-22 đã có người dùng).
 Engine, JSON Schema và bản tham chiếu `tools/ref` đã làm theo phương án đề xuất của từng mục.
