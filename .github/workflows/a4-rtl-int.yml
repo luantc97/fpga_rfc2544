@@ -1,0 +1,20 @@
+name: a4-rtl-integration
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  rtl-int:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y verilator
+      - name: tp_mac_model (C3) self-test, DW 8 và 32
+        run: make -C hw/tb/mac_model
+      - name: timebase, CDC, freqmeter, trial
+        run: make -C hw/tb/int
+      - name: cosim tp_top so với mô hình (bỏ qua nếu A2/A3 chưa ghép)
+        run: make -C hw/tb/top
+      - name: adapter MAC PG292 (DW 8) và PG211 (DW 32)
+        run: make -C hw/tb/mac_adapter

@@ -3,6 +3,7 @@
 
 Sinh:
   hw/rtl/core/tp_regs_pkg.sv        package SystemVerilog
+  hw/rtl/core/tp_regs_rw_pkg.sv     kiểu + hàm reset/ghi/đọc các thanh ghi RW (dùng trong tp_regs, A4)
   sw/internal/regs/regs_gen.go      hằng Go
   regs/generated/tp_regs.h          header C
   regs/generated/REGISTER_MAP.md    bản người đọc (sinh tự động)
@@ -29,6 +30,7 @@ YAML_PATH = ROOT / "regs" / "tp_regs.yaml"
 DOC_PATH = ROOT / "docs" / "04_REGISTER_MAP.md"
 
 OUT_SV = Path("hw/rtl/core/tp_regs_pkg.sv")
+OUT_SV_RW = Path("hw/rtl/core/tp_regs_rw_pkg.sv")
 OUT_GO = Path("sw/internal/regs/regs_gen.go")
 OUT_C = Path("regs/generated/tp_regs.h")
 OUT_MD = Path("regs/generated/REGISTER_MAP.md")
@@ -424,6 +426,131 @@ def gen_sv(m: RegMap) -> str:
     return "\n".join(L)
 
 
+def sv_expr(expr: str) -> str:
+    """Dịch reset_expr (cú pháp Python con, xem eval_expr) sang biểu thức SystemVerilog (số học longint)."""
+    ops = {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.FloorDiv: "/", ast.Mod: "%",
+           ast.Eq: "==", ast.NotEq: "!=", ast.Lt: "<", ast.Gt: ">", ast.LtE: "<=", ast.GtE: ">="}
+
+    def conv(n) -> str:
+        if isinstance(n, ast.Expression):
+            return conv(n.body)
+        if isinstance(n, ast.Constant):
+            return str(int(n.value))
+        if isinstance(n, ast.Name):
+            return n.id
+        if isinstance(n, ast.BinOp):
+            return f"({conv(n.left)} {ops[type(n.op)]} {conv(n.right)})"
+        if isinstance(n, ast.Compare) and len(n.ops) == 1:
+            return f"({conv(n.left)} {ops[type(n.ops[0])]} {conv(n.comparators[0])})"
+        if isinstance(n, ast.IfExp):
+            return f"({conv(n.test)} ? {conv(n.body)} : {conv(n.orelse)})"
+        raise SpecError(f"không dịch được sang SV: {expr!r}")
+
+    return conv(ast.parse(expr, mode="eval"))
+
+
+def _rw_regs(regs):
+    return [r for r in regs if r.access == "RW"]
+
+
+def _rw_mask(r: Reg) -> int:
+    """Bit ghi được của một word 32 bit (thanh ghi không có trường: mọi bit)."""
+    if not r.fields:
+        return (1 << 32) - 1 if r.width == 32 else (1 << 64) - 1
+    v = 0
+    for f in r.fields:
+        if f.access == "RW":
+            v |= ((1 << f.width) - 1) << f.lsb
+    return v
+
+
+def _rw_reset_sv(r: Reg) -> str:
+    if r.reset is not None:
+        return f"{r.width}'h{int(r.reset):X}"
+    if r.reset_expr is not None:
+        return f"{r.width}'({sv_expr(r.reset_expr)})"
+    parts = []
+    for f in r.fields:
+        if f.reset is not None:
+            parts.append(f"({r.width}'({int(f.reset)}) << {f.lsb})")
+        elif f.reset_expr is not None:
+            parts.append(f"({r.width}'({sv_expr(f.reset_expr)}) << {f.lsb})")
+    return " | ".join(parts) if parts else f"{r.width}'h0"
+
+
+def gen_sv_rw(m: RegMap) -> str:
+    """Package kiểu + hàm cho các thanh ghi RW. tp_regs (viết tay) gọi các hàm này; thêm/bớt thanh ghi RW trong YAML
+    thì tp_regs tự theo, chỉ các quy tắc đặc biệt (kiểm khoảng IP_SIZE, TRIAL_ID ≠ 0, khóa khi BUSY) viết tay."""
+    pnames = [p["name"] for p in m.params]
+    args = ", ".join(f"input longint {n}" for n in pnames)
+    L = [f"// {HEADER}", f"// Hợp đồng {m.contract} v{m.version}. Thanh ghi RW: kiểu lưu trữ, reset, ghi, đọc.", "",
+         "/* verilator lint_off UNUSEDSIGNAL */  // hàm reset nhận mọi tham số build, không phải hàm nào cũng dùng hết",
+         "package tp_regs_rw_pkg;", ""]
+    for scope, regs, tname, pfx in (("global", m.global_regs, "tp_gcfg_t", "tp_gcfg"),
+                                    ("port", m.port_regs, "tp_pcfg_t", "tp_pcfg")):
+        rws = _rw_regs(regs)
+        L.append(f"  // Thanh ghi RW {'toàn cục' if scope == 'global' else 'mỗi cổng'}")
+        L.append("  typedef struct packed {")
+        for r in rws:
+            arr = f"[{r.count - 1}:0]" if r.count > 1 else ""
+            L.append(f"    logic {arr}[{r.width - 1}:0] {r.name.lower()};  // {r.doc}")
+        L.append(f"  }} {tname};")
+        L.append("")
+        # reset
+        L.append(f"  function automatic {tname} {pfx}_reset({args});")
+        L.append(f"    {tname} c;")
+        for r in rws:
+            if r.count > 1:
+                L.append(f"    for (int i = 0; i < {r.count}; i++) c.{r.name.lower()}[i] = {_rw_reset_sv(r)};")
+            else:
+                L.append(f"    c.{r.name.lower()} = {_rw_reset_sv(r)};")
+        L.append("    return c;")
+        L.append("  endfunction")
+        L.append("")
+        # write
+        L.append(f"  // Ghi một word 32 bit (byte enable strb) vào thanh ghi RW ở offset addr; trả 1 nếu addr là thanh ghi RW.")
+        L.append(f"  function automatic bit {pfx}_write(inout {tname} c, input logic [15:0] addr, input logic [31:0] data,")
+        L.append("                                     input logic [3:0] strb);")
+        L.append("    logic [31:0] be;")
+        L.append("    for (int b = 0; b < 4; b++) be[8*b +: 8] = {8{strb[b]}};")
+        L.append("    case (addr)")
+        for r in rws:
+            mask = _rw_mask(r)
+            for i in range(r.count):
+                base = r.offset + i * r.stride
+                idx = f"[{i}]" if r.count > 1 else ""
+                for w in range(r.width // 32):
+                    sl = f"[{32 * w + 31}:{32 * w}]" if r.width == 64 else ""
+                    wm = (mask >> (32 * w)) & 0xFFFFFFFF
+                    tgt = f"c.{r.name.lower()}{idx}{sl}"
+                    L.append(f"      16'h{base + 4 * w:04X}: begin {tgt} = ({tgt} & ~(be & 32'h{wm:08X})) | "
+                             f"(data & be & 32'h{wm:08X}); return 1'b1; end")
+        L.append("      default: return 1'b0;")
+        L.append("    endcase")
+        L.append("  endfunction")
+        L.append("")
+        # read
+        L.append(f"  // Đọc word 32 bit của thanh ghi RW ở offset addr; trả 1 nếu addr là thanh ghi RW.")
+        L.append(f"  function automatic bit {pfx}_read(input {tname} c, input logic [15:0] addr, output logic [31:0] data);")
+        L.append("    data = '0;")
+        L.append("    case (addr)")
+        for r in rws:
+            for i in range(r.count):
+                base = r.offset + i * r.stride
+                idx = f"[{i}]" if r.count > 1 else ""
+                for w in range(r.width // 32):
+                    sl = f"[{32 * w + 31}:{32 * w}]" if r.width == 64 else ""
+                    L.append(f"      16'h{base + 4 * w:04X}: begin data = c.{r.name.lower()}{idx}{sl}; return 1'b1; end")
+        L.append("      default: return 1'b0;")
+        L.append("    endcase")
+        L.append("  endfunction")
+        L.append("")
+    L.append("endpackage")
+    L.append("/* verilator lint_on UNUSEDSIGNAL */")
+    L.append("")
+    return "\n".join(L)
+
+
 def _go_ident(name: str) -> str:
     return "".join(p.capitalize() for p in name.lower().split("_"))
 
@@ -543,7 +670,7 @@ def gen_md(m: RegMap) -> str:
 
 
 def outputs(m: RegMap) -> dict[Path, str]:
-    return {OUT_SV: gen_sv(m), OUT_GO: gen_go(m), OUT_C: gen_c(m), OUT_MD: gen_md(m)}
+    return {OUT_SV: gen_sv(m), OUT_SV_RW: gen_sv_rw(m), OUT_GO: gen_go(m), OUT_C: gen_c(m), OUT_MD: gen_md(m)}
 
 
 def run_check(root: Path = ROOT, yaml_path: Path = YAML_PATH, doc_path: Path = DOC_PATH) -> list[str]:
