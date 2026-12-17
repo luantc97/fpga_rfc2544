@@ -232,7 +232,7 @@ def parse_log(path: Path):
             cur.regs[p[1]] = int(p[2])
         elif p[0] == "WAITST" and cur is not None:
             cur.waits.append((int(p[1]), int(p[2])))
-        elif p[0] in ("MACERR", "SOPWD", "UNDERRUN", "UNDERRUN_EV", "ERROR"):
+        elif p[0] in ("MACERR", "SOPWD", "UNDERRUN", "UNDERRUN_EV", "URREG", "ERROR"):
             tail.setdefault(p[0], []).append(p[1:])
     return secs, tail
 
@@ -463,6 +463,10 @@ def main(argv=None) -> int:
         for e in tail.get("ERROR", []):
             print(f"FAIL  DW={dw} ERROR {' '.join(e)}")
             nf += 1
+        urreg = tail.get("URREG", [])
+        ok = len(urreg) == 2 and all(v[1] == "0" for v in urreg)
+        print(f"{'PASS' if ok else 'FAIL'}  DW={dw} PORT_STATUS.GEN_UNDERRUN {' '.join(v[1] for v in urreg) or '?'}")
+        nf += not ok
         for e in tail.get("UNDERRUN_EV", []):
             print(f"FAIL  DW={dw} generator underrun ở cổng {e[0]}")
             nf += 1

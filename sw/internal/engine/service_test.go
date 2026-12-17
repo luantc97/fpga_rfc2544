@@ -6,6 +6,7 @@ import (
 	"errors"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -150,10 +151,17 @@ func TestServiceTestDoneWhenIdle(t *testing.T) {
 	clk := fakehw.NewClock(time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC))
 	h := fakehw.New(fakehw.Default10G(), clk)
 	var s *Service
+	var once sync.Once
 	got := make(chan error, 1)
 	s = NewService(ServiceOptions{HW: h, Store: &result.Store{Root: filepath.Join(t.TempDir(), "results")}, Clock: clk,
 		Publish: func(typ string, data any) {
 			if typ != EvTestDone {
+				return
+			}
+			// Chỉ bắt đầu lại một lần: bài thứ hai xong thì thôi, để không còn bài nào ghi vào TempDir sau khi test kết thúc.
+			first := false
+			once.Do(func() { first = true })
+			if !first {
 				return
 			}
 			id := data.(map[string]any)["id"].(string)

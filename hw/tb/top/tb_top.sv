@@ -12,7 +12,8 @@
 //   MARK <text>               log "MARK <text>"
 // Log khung: "TX <p> <hex>" (khung C3 TX của cổng p), "RX <p> <rx_tb> <err> <hex>" (khung C3 RX, rx_tb = timebase
 // miền rxk mà tp_rx dùng ở beat SOP).
-// Kiểm thêm trong SV: tp_mac_model không thấy vi phạm giao thức C3; generator không báo underrun.
+// Kiểm thêm trong SV: tp_mac_model không thấy vi phạm giao thức C3; generator không báo underrun (cả tín hiệu gỡ lỗi lẫn
+// bit PORT_STATUS.GEN_UNDERRUN đọc qua AXI-Lite).
 module tb_top;
   import tp_regs_pkg::*;
 
@@ -215,6 +216,12 @@ module tb_top;
       endcase
     end
     repeat (100) @(posedge tb);
+    // PORT_STATUS.GEN_UNDERRUN (C2 v1.1) dính qua mọi lần thử: đọc một lần ở cuối là đủ cho cả lượt chạy
+    for (int p = 0; p < NP; p++) begin
+      logic [31:0] st;
+      axr(pbase(p) | P_PORT_STATUS, st);
+      $fdisplay(logf, "URREG %0d %0d", p, st[P_PORT_STATUS_GEN_UNDERRUN_LSB]);
+    end
     $fdisplay(logf, "MACERR %0d %0d", perr[0], perr[1]);
     $fdisplay(logf, "SOPWD %0d %0d", swd[0], swd[1]);
     $fdisplay(logf, "UNDERRUN %0d", underrun);

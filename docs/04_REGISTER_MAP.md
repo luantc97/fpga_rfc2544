@@ -1,6 +1,6 @@
 # 04 — Bản đồ thanh ghi (hợp đồng C2)
 
-Phiên bản hợp đồng: **C2 v1.0**. Nguồn máy đọc được: `regs/tp_regs.yaml` (agent mô hình tạo ở Phase 1, **phải khớp file
+Phiên bản hợp đồng: **C2 v1.1** (v1.1 thêm `PORT_STATUS.GEN_UNDERRUN`, ADR-017). Nguồn máy đọc được: `regs/tp_regs.yaml` (agent mô hình tạo ở Phase 1, **phải khớp file
 này**). Hằng Go, header C, package SV và `REGISTER_MAP.md` sinh tự động từ YAML; không sửa tay file sinh ra.
 
 Quy ước:
@@ -50,7 +50,7 @@ rồi mới chờ `DONE`.
 | Offset | Tên | Kiểu | Mô tả |
 |---|---|---|---|
 | +0x000 | PORT_CTRL | RW | `[0]` ENABLE; `[1]` IP_VER (0 = v4, 1 = v6); `[2]` UDP_CSUM_V4 (mặc định 1); `[3]` DP_RESET (giữ datapath cổng ở reset, dùng khi đổi mode); `[6:4]` dự trữ (loopback qua thanh ghi IP) |
-| +0x004 | PORT_STATUS | RO+W1C | `[0]` LINK_UP; `[1]` BLOCK_LOCK; `[2]` CFG_ERR (W1C); `[3]` GEN_ACTIVE; `[4]` MOD_PRESENT; `[5]` MOD_LOS; `[7:6]` MOD_INFO_VALID (0 = board không nối chân module, 1 = có) |
+| +0x004 | PORT_STATUS | RO+W1C | `[0]` LINK_UP; `[1]` BLOCK_LOCK; `[2]` CFG_ERR (W1C); `[3]` GEN_ACTIVE; `[4]` MOD_PRESENT; `[5]` MOD_LOS; `[7:6]` MOD_INFO_VALID (0 = board không nối chân module, 1 = có); `[8]` GEN_UNDERRUN (W1C, dính: generator không có khung khi MAC sẵn sàng; không được xảy ra, bằng 1 thì số đo tốc độ của lần thử đó không tin được) |
 | +0x008 | IP_SIZE | RW | `[10:0]` 46…1600 (ngoài khoảng → CFG_ERR, giữ giá trị cũ). START bị từ chối nếu IPv6 và < 64 |
 | +0x00C | RATE_INC_FRAC | RW | Phần lẻ 32 bit của `inc` (UQ8.32) |
 | +0x010 | RATE_INC_INT | RW | `[7:0]` phần nguyên của `inc` |

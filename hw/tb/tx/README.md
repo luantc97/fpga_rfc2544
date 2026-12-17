@@ -52,8 +52,8 @@ Không có hợp đồng nào trong C1–C6 mô tả ranh giới giữa generato
 - `trial_stop`: STOP. Từ chu kỳ đó không sinh seq mới; cặp dup/reorder đang dở được phát nốt (T-8).
 - `gen_busy` = 1 từ `trial_start` tới hết khung cuối. `gen_end_tb` = `tb_now` của chu kỳ đầu tiên generator đã dừng,
   trùng `end_tb` của mô hình; `TRIAL_END_TB` = lớn nhất trên các cổng phát.
-- `gen_underrun` (dính, xóa ở `trial_start`): có chu kỳ MAC sẵn sàng mà generator chưa có khung. Không được xảy ra; nên
-  đưa ra một bit trạng thái (C2 chưa có, Q-39).
+- `gen_underrun` (dính, xóa ở `trial_start`): có chu kỳ MAC sẵn sàng mà generator chưa có khung. Không được xảy ra; A4 đưa
+  ra `PORT_STATUS.GEN_UNDERRUN` (C2 v1.1, ADR-017).
 - `cnt_clear`: xóa bộ đếm TX (`SNAP_CTRL.CLEAR`). Bộ đếm là giá trị sống 64 bit; snapshot/shadow là việc của A4.
 - `rst`: reset đồng bộ, gồm `PORT_CTRL.DP_RESET`.
 - `tp_txmux`: đầu `g_*` nối thẳng `tx_*` của `tp_gen`, đầu `s_*` từ FIFO slow TX (chế độ packet), đầu `m_*` ra adapter

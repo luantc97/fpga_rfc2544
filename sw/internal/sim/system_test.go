@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"math"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/luantc97/fpga_rfc2544/sw/internal/hal"
 	"github.com/luantc97/fpga_rfc2544/sw/internal/hw"
+	"github.com/luantc97/fpga_rfc2544/sw/internal/port"
 )
 
 func newSys(t *testing.T, o Options) *System {
@@ -357,5 +360,39 @@ func TestProgress(t *testing.T) {
 	<-done
 	if s.HW.Progress().Running {
 		t.Error("vẫn Running sau khi xong")
+	}
+}
+
+// GEN_UNDERRUN (C2 v1.1, ADR-017): bit dính, W1C; daemon xóa trước lần thử và báo cảnh báo khi bit bật.
+func TestGenUnderrunWarning(t *testing.T) {
+	s := newSys(t, Options{GenUnderrun: map[hw.PortID]bool{hw.P1: true}})
+	spec := hw.TrialSpec{IPVersion: 4, IPSize: 64, TxPorts: []hw.PortID{hw.P2}, RatePct: 50, Duration: time.Second}
+	tc := runTrial(t, s, spec)
+	for _, w := range tc.Warnings {
+		if strings.Contains(w, "GEN_UNDERRUN") {
+			t.Fatalf("p1 không phát mà vẫn có cảnh báo: %q", w)
+		}
+	}
+	spec.TxPorts = []hw.PortID{hw.P1, hw.P2}
+	tc = runTrial(t, s, spec)
+	var n int
+	for _, w := range tc.Warnings {
+		if strings.Contains(w, "GEN_UNDERRUN") {
+			n++
+			if !strings.HasPrefix(w, hw.P1.String()) {
+				t.Errorf("cảnh báo sai cổng: %q", w)
+			}
+		}
+	}
+	if n != 1 {
+		t.Fatalf("muốn đúng 1 cảnh báo GEN_UNDERRUN ở p1, có %d: %q", n, tc.Warnings)
+	}
+	r := port.Regs(s.Dev.Region(hal.BlockRegs), int(hw.P1))
+	if !port.ReadStatus(r).GenUnderrun {
+		t.Fatal("bit phải còn dính sau lần thử")
+	}
+	port.ClearGenUnderrun(r)
+	if port.ReadStatus(r).GenUnderrun {
+		t.Fatal("W1C không xóa bit")
 	}
 }

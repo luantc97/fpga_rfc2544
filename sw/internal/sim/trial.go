@@ -95,6 +95,9 @@ func (d *Device) start(t float64, ctrl uint32) {
 	for _, p := range r.tx {
 		fr := d.buildFlow(r, p, dur, ph2)
 		r.flows[p] = fr
+		if d.opts.GenUnderrun[p] {
+			d.ports[p].genUnderrun = true
+		}
 	}
 	if !r.learn {
 		mx := 0.0

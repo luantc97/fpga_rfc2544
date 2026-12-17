@@ -95,7 +95,8 @@ module tp_regs
   input  logic [NP*2-1:0]  speed_act,
   input  logic [NP-1:0]    gen_active,
   input  logic [NP-1:0]    mod_present,
-  input  logic [NP-1:0]    mod_los
+  input  logic [NP-1:0]    mod_los,
+  input  logic [NP-1:0]    gen_underrun   // mức dính từ tp_gen (txk), xóa ở trial_start; cạnh lên → GEN_UNDERRUN
 );
 
   localparam tp_gcfg_t GCFG_RST = tp_gcfg_reset(TB_FREQ_HZ, longint'(DW), BUILD_ID, RTL_VERSION, longint'(VARIANT));
@@ -105,11 +106,15 @@ module tp_regs
 
   // =================================================================================================================
   // Đồng bộ tín hiệu trạng thái cổng
-  logic [NP-1:0]   link_s, lock_s, gen_s, modp_s, modl_s;
+  logic [NP-1:0]   link_s, lock_s, gen_s, modp_s, modl_s, ur_s;
   logic [NP*2-1:0] spd_s;
-  tp_cdc_sync #(.W(NP*5 + NP*2)) u_sync_st (
-    .dst_clk(axil_clk), .src_d({link_up, block_lock, gen_active, mod_present, mod_los, speed_act}),
-    .dst_q({link_s, lock_s, gen_s, modp_s, modl_s, spd_s}));
+  tp_cdc_sync #(.W(NP*6 + NP*2)) u_sync_st (
+    .dst_clk(axil_clk), .src_d({link_up, block_lock, gen_active, mod_present, mod_los, gen_underrun, speed_act}),
+    .dst_q({link_s, lock_s, gen_s, modp_s, modl_s, ur_s, spd_s}));
+
+  // PORT_STATUS.GEN_UNDERRUN (ADR-017): dính, W1C. Đặt ở cạnh lên của gen_underrun đã đồng bộ, nên xóa bằng W1C xong
+  // không bị đặt lại bởi chính lần thiếu khung cũ (tp_gen giữ mức tới trial_start kế tiếp).
+  logic [NP-1:0]   ur_q, gen_ur;
 
   // speed_act: chỉ nhận giá trị đã ổn định 2 chu kỳ (2 bit đồng bộ riêng có thể lệch nhau một chu kỳ)
   logic [NP*2-1:0] spd_q, spd_stable;
@@ -252,7 +257,7 @@ module tp_regs
           po = {4'h0, a[11:0]};
           if (!tp_pcfg_read(pcfg[k], po, d)) begin
             case (po)
-              P_PORT_STATUS:    d = 32'({MOD_INFO_VALID, modl_s[k], modp_s[k], gen_s[k], cfg_err[k], lock_s[k],
+              P_PORT_STATUS:    d = 32'({gen_ur[k], MOD_INFO_VALID, modl_s[k], modp_s[k], gen_s[k], cfg_err[k], lock_s[k],
                                          link_s[k]});
               P_PORT_SPEED_ACT: d = {spd_changes[k], 14'd0, spd_stable[2*k +: 2]};
               P_LINE_RATE_MBPS: d = speed_mbps(spd_stable[2*k +: 2]);
@@ -293,6 +298,7 @@ module tp_regs
       pcfg_dirty <= '1;          // gửi cấu hình reset sang cổng ngay khi có clock
       send_q <= '0;
       cfg_err <= '0; snap_ok <= '0; clear_ok <= '0;
+      ur_q <= '0; gen_ur <= '0;
       irq_st <= '0; irq <= 1'b0;
       cmd_word <= '0;
       spd_q <= '0; spd_stable <= '0; link_q <= '0;
@@ -405,8 +411,9 @@ module tp_regs
               pcfg[k]       <= p;
               pcfg_dirty[k] <= 1'b1;
             end
-          end else if (po == P_PORT_STATUS && w_strb[0] && w_data[P_PORT_STATUS_CFG_ERR_LSB]) begin
-            cfg_err[k] <= 1'b0;
+          end else if (po == P_PORT_STATUS) begin
+            if (w_strb[0] && w_data[P_PORT_STATUS_CFG_ERR_LSB]) cfg_err[k] <= 1'b0;
+            if (w_strb[P_PORT_STATUS_GEN_UNDERRUN_LSB / 8] && w_data[P_PORT_STATUS_GEN_UNDERRUN_LSB]) gen_ur[k] <= 1'b0;
           end else if (po == P_SNAP_CTRL && w_strb[0]) begin
             if (w_data[P_SNAP_CTRL_SNAPSHOT_LSB]) begin snap_req[k] <= 1'b1; snap_ok[k] <= 1'b0; end
             if (w_data[P_SNAP_CTRL_CLEAR_LSB]) begin
@@ -417,6 +424,9 @@ module tp_regs
         end
       end
       irq <= |(irq_st & gcfg.irq_enable[2:0]);
+      // cạnh lên mới thắng W1C cùng chu kỳ (không mất sự kiện)
+      ur_q <= ur_s;
+      for (int j = 0; j < NP; j++) if (ur_s[j] && !ur_q[j]) gen_ur[j] <= 1'b1;
     end
   end
 

@@ -225,6 +225,7 @@ C1–C6 không mô tả cổng giữa generator và khối trial/thanh ghi (C3 c
 - `gen_underrun` (generator thiếu khung khi MAC sẵn sàng; không được xảy ra) chưa có bit trong C2.
 Đề xuất: A4 nối theo cổng hiện có; ghi phần này thành một mục của C3 (ADR) nếu A0 muốn khóa lại; thêm
 `PORT_STATUS.GEN_UNDERRUN` (bit 8, W1C) qua ADR đổi C2 nếu chủ dự án đồng ý. Không chặn A2.
+**→ 17/12/2026:** phần GEN_UNDERRUN đã xong (Q-45, ADR-017); ADR-016 ACCEPTED. Phần ranh giới cổng `tp_gen` vẫn mở.
 
 **Q-40 — Trial dừng đúng lúc SOP đang chờ MAC: hạ `tvalid` hay phát nốt?** · A2 nêu, A4 (adapter) + A0 · trước M3
 Khi MAC giữ `tready` = 0 ở SOP và đúng lúc đó hết `DURATION` (hoặc STOP), quy tắc T-8/T-9 nói không sinh seq mới, nên
@@ -290,6 +291,8 @@ A2 (`hw/tb/tx/README.md`) đề xuất một cờ báo khi generator không kị
 nào xảy ra (`UNDERRUN 0` cả DW = 8 và 32), nhưng trên board đây là dấu hiệu duy nhất cho thấy số đo tốc độ sai.
 Đề xuất: `PORT_STATUS` bit 8 `GEN_UNDERRUN`, W1C, dính tới khi xóa; A4 đã nối sẵn tín hiệu tới `tp_port` (chưa ra thanh
 ghi). Là đổi hợp đồng C2 nên phải có ADR và chờ chủ dự án duyệt.
+**→ ĐÃ TRẢ LỜI 17/12/2026:** Chủ dự án đồng ý (cùng lúc duyệt ADR-016). ADR-017 ACCEPTED: `PORT_STATUS[8]` GEN_UNDERRUN,
+W1C, dính, đặt ở cạnh lên; C2 lên v1.1. Daemon xóa bit trước mỗi lần thử và thêm cảnh báo vào kết quả khi bit bật.
 
 **Q-46 — Kết quả tra PG292 cho Q-01, Q-02 (đổi mode 1G/10G)** · A4 tra, A5 + chủ dự án xác nhận · trước M3
 Đã đọc PG292 3.0 trên docs.amd.com (không có Vivado để thử):

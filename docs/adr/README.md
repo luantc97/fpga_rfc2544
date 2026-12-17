@@ -30,4 +30,5 @@ Trạng thái: PROPOSED · Ngày: YYYY-MM-DD · Hợp đồng bị ảnh hưởn
 | 013 | Seq 32 bit với số học serial, chịu quay vòng | ACCEPTED (04/12/2026, mặc định) |
 | 014 | Thư viện Python cho bộ sinh thanh ghi và đo độ phủ test (PyYAML, coverage) | ACCEPTED (04/12/2026) |
 | 015 | Bổ sung hợp đồng C4 lên v1.1 (mã lỗi, /auth/me, /tokens, /system/tls, xóa tài khoản) | ACCEPTED (04/12/2026, Q-48) |
-| 016 | Generator TX: lập kế hoạch chạy trước, checksum cuối tính ở chu kỳ SOP | PROPOSED (04/12/2026, A2) |
+| 016 | Generator TX: lập kế hoạch chạy trước, checksum cuối tính ở chu kỳ SOP | ACCEPTED (17/12/2026) |
+| 017 | Bit `PORT_STATUS.GEN_UNDERRUN`, C2 lên v1.1 | ACCEPTED (17/12/2026, Q-45) |

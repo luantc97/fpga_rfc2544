@@ -34,7 +34,7 @@ Cập nhật 2026-12-04. Công cụ: Verilator 5.020 (Ubuntu 24.04, `apt install
 ## Câu hỏi đã nêu (`docs/09` §5)
 
 - Q-39: cổng `tp_gen` ↔ `tp_trial`/`tp_regs` chưa thuộc hợp đồng nào; yêu cầu `TRIAL_LEAD` ≥ ~100 chu kỳ; bit
-  `GEN_UNDERRUN`.
+  `GEN_UNDERRUN` (đã xong 17/12/2026: Q-45, ADR-017, C2 v1.1).
 - Q-40: hạ `tvalid` ở SOP khi trial dừng lúc MAC đang chờ (khớp T-8, trái quy ước AXIS).
 - R-10: `INJ_DROP_N` = 1; R-11: chưa có số synth.
 - ADR-016 (PROPOSED): kiến trúc lập kế hoạch chạy trước, checksum cuối ở chu kỳ SOP.

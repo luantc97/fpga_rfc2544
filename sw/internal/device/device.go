@@ -537,6 +537,10 @@ func (d *Device) snapshotAll(ctx context.Context) (map[hw.PortID]hw.PortCounters
 }
 
 // RunTrial cài đặt hw.HW (docs/05 §3 bước 6–9).
+// WarnGenUnderrun là cảnh báo khi PORT_STATUS.GEN_UNDERRUN = 1 sau lần thử (ADR-017): generator không kịp cấp khung
+// cho MAC, tốc độ phát thật thấp hơn tốc độ đặt nên số đo tốc độ của lần thử này không tin được.
+const WarnGenUnderrun = "generator thiếu khung khi MAC sẵn sàng (GEN_UNDERRUN), tốc độ phát thật thấp hơn đặt, số đo không tin được"
+
 func (d *Device) RunTrial(ctx context.Context, s hw.TrialSpec) (hw.TrialCounters, error) {
 	tc := hw.TrialCounters{Ports: map[hw.PortID]hw.PortCounters{}, LinkUpAtEnd: map[hw.PortID]bool{},
 		SpeedChanges: map[hw.PortID]uint16{}}
@@ -554,6 +558,9 @@ func (d *Device) RunTrial(ctx context.Context, s hw.TrialSpec) (hw.TrialCounters
 
 	tb := d.info.TbFreqHz
 	d.regMu.Lock()
+	for _, p := range hw.Ports {
+		port.ClearGenUnderrun(port.Regs(d.top, int(p)))
+	}
 	if err := d.ctrl.Clear(ctx, hw.Ports); err != nil {
 		d.regMu.Unlock()
 		return tc, err
@@ -599,6 +606,9 @@ func (d *Device) RunTrial(ctx context.Context, s hw.TrialSpec) (hw.TrialCounters
 		tc.SpeedChanges[p] = st.SpeedChanges
 		if !st.LinkUp {
 			tc.Warnings = append(tc.Warnings, fmt.Sprintf("%s link down lúc kết thúc", p))
+		}
+		if st.GenUnderrun {
+			tc.Warnings = append(tc.Warnings, fmt.Sprintf("%s: %s", p, WarnGenUnderrun))
 		}
 		rx := snap[p].Rx
 		if rx.RxPkts > 0 && tc.SnapTb > rx.RxLastTb && tc.SnapTb-rx.RxLastTb < tb/10 {
