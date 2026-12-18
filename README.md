@@ -12,7 +12,7 @@ Cả hai có cổng console và cổng `eth0` 1G (của PS) để cấu hình qu
 
 ## Trạng thái
 
-**Phase 0 — chốt tài liệu và hợp đồng giao diện.** Chưa có RTL hay phần mềm. Thứ tự làm: lõi chung trên bản 10G tới
+**Phần mềm và RTL đã xong ở mức mô phỏng (M0–M2); chưa chạy trên board.** Chi tiết trạng thái, lệnh build/test và việc còn lại: [CLAUDE.md](CLAUDE.md) §6–8. Thứ tự làm: lõi chung trên bản 10G tới
 nghiệm thu, sau đó bản 40G (xem `docs/07_PLAN.md`).
 
 ## Đọc theo thứ tự
