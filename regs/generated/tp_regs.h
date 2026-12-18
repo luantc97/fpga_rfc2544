@@ -1,5 +1,5 @@
 /* Generated from regs/tp_regs.yaml by regs/gen.py -- DO NOT EDIT */
-/* Hợp đồng C2 v1.0 */
+/* Hợp đồng C2 v1.1 */
 #ifndef TP_REGS_H
 #define TP_REGS_H
 
@@ -143,6 +143,8 @@
 #define TP_P_PORT_STATUS_MOD_LOS_MASK 0x1u
 #define TP_P_PORT_STATUS_MOD_INFO_VALID_SHIFT 6u
 #define TP_P_PORT_STATUS_MOD_INFO_VALID_MASK 0x3u
+#define TP_P_PORT_STATUS_GEN_UNDERRUN_SHIFT 8u
+#define TP_P_PORT_STATUS_GEN_UNDERRUN_MASK 0x1u
 /* IP_SIZE: RW, 32 bit */
 #define TP_P_IP_SIZE 0x008u
 #define TP_P_IP_SIZE_IP_SIZE_SHIFT 0u

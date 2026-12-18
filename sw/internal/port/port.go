@@ -272,6 +272,7 @@ func WriteRate(r hal.Region, inc uint64, phase2 bool) {
 // Status là PORT_STATUS và các thanh ghi tốc độ của cổng.
 type Status struct {
 	LinkUp, BlockLock, CfgErr, GenActive bool
+	GenUnderrun                          bool // dính, W1C (C2 v1.1, ADR-017)
 	ModPresent, ModLOS, ModInfoValid     bool
 	SpeedReq, SpeedAct                   uint32 // 0 = 1G, 1 = 10G, 2 = 40G
 	SpeedChanges                         uint16
@@ -288,6 +289,7 @@ func ReadStatus(r hal.Region) Status {
 		BlockLock:    hal.Bit(st, regs.PPortStatusBlockLockShift),
 		CfgErr:       hal.Bit(st, regs.PPortStatusCfgErrShift),
 		GenActive:    hal.Bit(st, regs.PPortStatusGenActiveShift),
+		GenUnderrun:  hal.Bit(st, regs.PPortStatusGenUnderrunShift),
 		ModPresent:   hal.Bit(st, regs.PPortStatusModPresentShift),
 		ModLOS:       hal.Bit(st, regs.PPortStatusModLosShift),
 		ModInfoValid: hal.Field(st, regs.PPortStatusModInfoValidShift, regs.PPortStatusModInfoValidMask) != 0,
@@ -303,6 +305,9 @@ func ReadStatus(r hal.Region) Status {
 
 // ClearCfgErr xóa CFG_ERR (W1C).
 func ClearCfgErr(r hal.Region) { r.Write32(regs.PPortStatus, 1<<regs.PPortStatusCfgErrShift) }
+
+// ClearGenUnderrun xóa GEN_UNDERRUN (W1C).
+func ClearGenUnderrun(r hal.Region) { r.Write32(regs.PPortStatus, 1<<regs.PPortStatusGenUnderrunShift) }
 
 // Mã mode PORT_SPEED_REQ/ACT.
 const (

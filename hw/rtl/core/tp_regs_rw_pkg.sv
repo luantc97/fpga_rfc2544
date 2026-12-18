@@ -1,5 +1,5 @@
 // Generated from regs/tp_regs.yaml by regs/gen.py -- DO NOT EDIT
-// Hợp đồng C2 v1.0. Thanh ghi RW: kiểu lưu trữ, reset, ghi, đọc.
+// Hợp đồng C2 v1.1. Thanh ghi RW: kiểu lưu trữ, reset, ghi, đọc.
 
 /* verilator lint_off UNUSEDSIGNAL */  // hàm reset nhận mọi tham số build, không phải hàm nào cũng dùng hết
 package tp_regs_rw_pkg;

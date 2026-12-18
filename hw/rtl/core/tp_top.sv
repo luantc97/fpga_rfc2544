@@ -74,7 +74,7 @@ module tp_top
   output logic [NP-1:0]       slow_rx_tvalid,
   input  logic [NP-1:0]       slow_rx_tready,
 
-  output logic [NP-1:0]       gen_underrun     // gỡ lỗi
+  output logic [NP-1:0]       gen_underrun     // gỡ lỗi (cũng vào PORT_STATUS.GEN_UNDERRUN)
 );
   logic [63:0] tb_now;
   tp_timebase u_tb (.tb_clk, .tb_rst, .tb_now);
@@ -108,7 +108,7 @@ module tp_top
     .tx_meas_hz(tx_hz), .rx_meas_hz(rx_hz),
     .pcfg, .pcfg_send, .pcfg_busy, .dp_reset, .speed_req, .snap_req, .clear_req, .snap_done, .clear_done,
     .cnt_rd_addr(cnt_addr), .cnt_rd_data(cnt_data), .cnt_rd_hit(cnt_hit),
-    .link_up, .block_lock, .speed_act, .gen_active, .mod_present, .mod_los);
+    .link_up, .block_lock, .speed_act, .gen_active, .mod_present, .mod_los, .gen_underrun);
 
   tp_trial #(.NPORT(NP)) u_trial (
     .tb_clk, .tb_rst, .tb_now, .cmd_start, .cmd_stop, .cmd_learn, .cmd_mask, .cmd_trial_id(cmd_id),

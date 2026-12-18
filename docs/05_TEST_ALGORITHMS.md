@@ -142,6 +142,7 @@ Cờ: `non_monotonic` (sau lần rớt đầu vẫn có mức cao hơn đạt), 
 | Neighbor đổi trong lần thử | `invalid`, cờ `neighbor_changed`, không thử lại, dừng bài đo |
 | Timeout chờ DONE | Dừng với lỗi phần cứng, ghi `TRIAL_STATUS` |
 | START bị từ chối (`REJECTED`/`CFG_ERR`) | Dừng với lỗi cấu hình, ghi thanh ghi trạng thái |
+| `PORT_STATUS.GEN_UNDERRUN` = 1 sau lần thử (generator không kịp cấp khung) | Cảnh báo (sự kiện `warning` trong bản ghi lần thử): tốc độ phát thật thấp hơn đặt. Phần mềm xóa bit trước mỗi lần thử (ADR-017) |
 | Người dùng abort | STOP, đọc snapshot lần thử dở (`aborted`), `status = aborted` |
 | Chưa apply MAC next-hop cho chiều hoạt động | Từ chối chạy (lỗi cấu hình) |
 

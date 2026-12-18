@@ -68,9 +68,10 @@ type Options struct {
 	CableDown         map[hw.PortID]bool // rút cáp
 	DUT               map[Direction]DUT  // mặc định DUT lý tưởng: 100 %, đệm 1000 khung, 2 µs
 	DUTMAC            map[hw.PortID]net.HardwareAddr
-	LinkDropOnReset   bool          // khi DUTReset: link hai cổng rớt trong lúc reset (mặc định false)
-	LinkTrain         time.Duration // thời gian link lên lại sau đổi mode / reset datapath (mặc định 300 ms)
-	LoopbackLatencyNs float64       // độ trễ khi loopback PMA (mặc định 400 ns)
+	LinkDropOnReset   bool               // khi DUTReset: link hai cổng rớt trong lúc reset (mặc định false)
+	LinkTrain         time.Duration      // thời gian link lên lại sau đổi mode / reset datapath (mặc định 300 ms)
+	LoopbackLatencyNs float64            // độ trễ khi loopback PMA (mặc định 400 ns)
+	GenUnderrun       map[hw.PortID]bool // giả lỗi: generator cổng này thiếu khung ở mọi lần thử phát (PORT_STATUS.GEN_UNDERRUN)
 }
 
 // Direction là chiều p_from → p_to qua DUT.
@@ -108,6 +109,7 @@ type simPort struct {
 	id           hw.PortID
 	cfg          map[uint32]uint32
 	cfgErr       bool
+	genUnderrun  bool // PORT_STATUS.GEN_UNDERRUN (dính, W1C)
 	speedAct     uint32
 	speedChanges uint16
 	linkAfter    float64 // giây sim: link chỉ lên sau thời điểm này
@@ -479,6 +481,9 @@ func (d *Device) writePort(sp *simPort, off, v uint32, t float64) {
 		if v&(1<<regs.PPortStatusCfgErrShift) != 0 {
 			sp.cfgErr = false
 		}
+		if v&(1<<regs.PPortStatusGenUnderrunShift) != 0 {
+			sp.genUnderrun = false
+		}
 		return
 	case off == regs.PSnapCtrl:
 		if v&(1<<regs.PSnapCtrlClearShift) != 0 {
@@ -542,6 +547,9 @@ func (d *Device) readPort(sp *simPort, off uint32, t float64) uint32 {
 		}
 		if d.busy(t) && d.run.transmits(sp.id) {
 			v |= 1 << regs.PPortStatusGenActiveShift
+		}
+		if sp.genUnderrun {
+			v |= 1 << regs.PPortStatusGenUnderrunShift
 		}
 		if *d.opts.PinsWired {
 			v |= 1 << regs.PPortStatusModInfoValidShift

@@ -1,5 +1,5 @@
 // Generated from regs/tp_regs.yaml by regs/gen.py -- DO NOT EDIT
-// Hợp đồng C2 v1.0
+// Hợp đồng C2 v1.1
 
 package tp_regs_pkg;
 
@@ -168,6 +168,8 @@ package tp_regs_pkg;
   localparam int unsigned P_PORT_STATUS_MOD_LOS_W = 1;
   localparam int unsigned P_PORT_STATUS_MOD_INFO_VALID_LSB = 6;
   localparam int unsigned P_PORT_STATUS_MOD_INFO_VALID_W = 2;
+  localparam int unsigned P_PORT_STATUS_GEN_UNDERRUN_LSB = 8;
+  localparam int unsigned P_PORT_STATUS_GEN_UNDERRUN_W = 1;
   // IP_SIZE: RW, 32 bit
   localparam logic [15:0] P_IP_SIZE = 16'h0008;
   localparam int unsigned P_IP_SIZE_IP_SIZE_LSB = 0;

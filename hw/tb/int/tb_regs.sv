@@ -39,7 +39,7 @@ module tb_regs;
   logic [NP-1:0] pcfg_send, pcfg_busy, dp_reset, snap_req, clear_req, snap_done, clear_done, cnt_hit;
   logic [NP*2-1:0] speed_req, speed_act = 4'b0101;
   logic [15:0] cnt_addr; logic [127:0] cnt_data;
-  logic [NP-1:0] link_up = 2'b11, gen_active = 0;
+  logic [NP-1:0] link_up = 2'b11, gen_active = 0, gen_ur = 0;
 
   tp_regs #(.NP(NP), .TB_FREQ_HZ(TBF), .DW(8), .BUILD_ID(1234), .RTL_VERSION(64'h0001_0203), .VARIANT(1)) dut (
     .axil_clk(ax), .axil_rst(ax_rst),
@@ -52,7 +52,8 @@ module tb_regs;
     .tx_meas_hz(tx_hz), .rx_meas_hz(rx_hz),
     .pcfg, .pcfg_send, .pcfg_busy, .dp_reset, .speed_req, .snap_req, .clear_req, .snap_done, .clear_done,
     .cnt_rd_addr(cnt_addr), .cnt_rd_data(cnt_data), .cnt_rd_hit(cnt_hit),
-    .link_up, .block_lock(link_up), .speed_act, .gen_active, .mod_present(2'b00), .mod_los(2'b00));
+    .link_up, .block_lock(link_up), .speed_act, .gen_active, .mod_present(2'b00), .mod_los(2'b00),
+    .gen_underrun(gen_ur));
 
   tp_trial #(.NPORT(NP), .STOP_TIMEOUT(3000)) u_trial (
     .tb_clk(tb), .tb_rst, .tb_now, .cmd_start, .cmd_stop, .cmd_learn, .cmd_mask, .cmd_trial_id(cmd_id),
@@ -322,6 +323,26 @@ module tb_regs;
     check(d[4] && !d[0], $sformatf("12 cổng mất clock: START REJECTED sau timeout (%08h)", d));
     axw(P1 | P_IP_SIZE, 32'd70); axr(P1 | P_IP_SIZE, d);
     check(d == 70, "12 sau đó vẫn ghi được cấu hình (không kẹt khóa)");
+
+    // 13. PORT_STATUS.GEN_UNDERRUN (ADR-017): dính, W1C, đặt ở cạnh lên, chỉ cổng có underrun
+    axr(P1 | P_PORT_STATUS, d); axr(P2 | P_PORT_STATUS, d2);
+    check(!d[8] && !d2[8], "13 GEN_UNDERRUN = 0 sau reset");
+    gen_ur[1] = 1'b1; repeat (2) @(posedge ax); gen_ur[1] = 1'b0;   // xung ngắn từ miền khác vẫn được giữ
+    repeat (8) @(posedge ax);
+    axr(P1 | P_PORT_STATUS, d); axr(P2 | P_PORT_STATUS, d2);
+    check(!d[8] && d2[8], $sformatf("13 GEN_UNDERRUN cổng 2 dính sau khi tín hiệu về 0 (p1 %08h, p2 %08h)", d, d2));
+    axw(P2 | P_PORT_STATUS, 32'h4); axr(P2 | P_PORT_STATUS, d2);
+    check(d2[8], "13 W1C bit 2 không xóa GEN_UNDERRUN");
+    axw(P2 | P_PORT_STATUS, 32'h100, 4'h1); axr(P2 | P_PORT_STATUS, d2);
+    check(d2[8], "13 W1C không có byte enable 1 không xóa GEN_UNDERRUN");
+    axw(P2 | P_PORT_STATUS, 32'h100); axr(P2 | P_PORT_STATUS, d2);
+    check(!d2[8], "13 GEN_UNDERRUN xóa bằng W1C");
+    gen_ur[0] = 1'b1; repeat (8) @(posedge ax);
+    axw(P1 | P_PORT_STATUS, 32'h100); axr(P1 | P_PORT_STATUS, d);
+    check(!d[8], "13 W1C khi tín hiệu còn mức 1 (cùng lần thử): không đặt lại");
+    gen_ur[0] = 1'b0; repeat (8) @(posedge ax); gen_ur[0] = 1'b1; repeat (8) @(posedge ax);
+    axr(P1 | P_PORT_STATUS, d);
+    check(d[8], "13 cạnh lên mới (lần thử sau) đặt lại GEN_UNDERRUN");
 
     if (fails == 0) $display("ALL PASS");
     else $fatal(1, "FAILED %0d", fails);

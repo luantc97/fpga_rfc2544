@@ -2,7 +2,7 @@
 
 # REGISTER_MAP (sinh tự động)
 
-Hợp đồng C2 v1.0. Khối `tp_regs` 64 KB, gốc mặc định `0xA0000000`. Cổng: p1 = `0x1000`, p2 = `0x2000`. Bản người đọc của hợp đồng là `docs/04_REGISTER_MAP.md`; file này sinh từ YAML để đối chiếu.
+Hợp đồng C2 v1.1. Khối `tp_regs` 64 KB, gốc mặc định `0xA0000000`. Cổng: p1 = `0x1000`, p2 = `0x2000`. Bản người đọc của hợp đồng là `docs/04_REGISTER_MAP.md`; file này sinh từ YAML để đối chiếu.
 
 ## Toàn cục
 
@@ -73,6 +73,7 @@ Hợp đồng C2 v1.0. Khối `tp_regs` 64 KB, gốc mặc định `0xA0000000`.
 | | ↳ `MOD_PRESENT` |  | `[4]` |  |  |
 | | ↳ `MOD_LOS` |  | `[5]` |  |  |
 | | ↳ `MOD_INFO_VALID` |  | `[7:6]` |  | 0 = board không nối chân module, 1 = có |
+| | ↳ `GEN_UNDERRUN` | W1C | `[8]` |  | Generator thiếu khung khi MAC sẵn sàng (dính, ADR-017) |
 | +0x008 | `IP_SIZE` | RW | 32 |  | Kích thước gói IP 46…1600 (ngoài khoảng → CFG_ERR) |
 | | ↳ `IP_SIZE` |  | `[10:0]` | `64` |  |
 | +0x00C | `RATE_INC_FRAC` | RW | 32 | `0x0` | Phần lẻ 32 bit của inc (UQ8.32) |

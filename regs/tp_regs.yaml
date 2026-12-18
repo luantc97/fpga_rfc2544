@@ -1,4 +1,4 @@
-# Bản đồ thanh ghi tp_regs — NGUỒN DUY NHẤT (ADR-008), hợp đồng C2 v1.0.
+# Bản đồ thanh ghi tp_regs — NGUỒN DUY NHẤT (ADR-008), hợp đồng C2 v1.1.
 # Phải khớp docs/04_REGISTER_MAP.md; `python3 regs/gen.py --check` kiểm điều này và kiểm các file sinh ra.
 # Không sửa tay các file sinh ra; sửa file này rồi chạy `python3 regs/gen.py`.
 #
@@ -13,7 +13,7 @@
 #   fields  danh sách {name, bits: "hi:lo" | n, access (nếu khác thanh ghi), reset, desc}
 
 contract: C2
-version: "1.0"
+version: "1.1"
 
 block:
   name: tp_regs
@@ -157,6 +157,7 @@ port:
         - {name: MOD_PRESENT, bits: 4}
         - {name: MOD_LOS, bits: 5}
         - {name: MOD_INFO_VALID, bits: "7:6", desc: "0 = board không nối chân module, 1 = có"}
+        - {name: GEN_UNDERRUN, bits: 8, access: W1C, desc: "Generator thiếu khung khi MAC sẵn sàng (dính, ADR-017)"}
     - name: IP_SIZE
       doc: IP_SIZE
       offset: 0x008
